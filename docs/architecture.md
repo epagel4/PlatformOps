@@ -1,0 +1,210 @@
+# PlatformOps: arquitetura da plataforma
+
+PlatformOps é a plataforma de execução dos serviços de quatro projetos anteriores: InstaPay, ShopFlow, TenantHub e FraudGuard.
+Ela roda localmente em kind, e os mesmos charts e manifestos valem para EKS. O Terraform deste repositório provisiona o EKS.
+
+Status: Fase 1 aprovada em 2026-11-15, com todas as recomendações da seção 8 aceitas.
+
+## 1. Inventário: o que vai para a plataforma
+
+Todos os 15 serviços usam Java 21 e Spring Boot 3.5.16, e todos já expõem o Actuator.
+
+| Projeto | Serviços (Deployments) | Dependências de dados | Tracing hoje |
+|---|---|---|---|
+| InstaPay | payment-service, settlement-service | Postgres, Redis, Kafka | OTel (Micrometer) |
+| ShopFlow | api-gateway, catalog, search, inventory, cart, order, payment, notification | 5 bancos Postgres, Kafka, Schema Registry, Debezium, Mongo, Elasticsearch, Redis, SMTP (MailHog) | OTel (Micrometer) |
+| TenantHub | auth-server, core-service, gateway | Postgres (RLS), Redis, S3 (SeaweedFS) | não tem |
+| FraudGuard | decision-service (gRPC+REST), stream-processor (Kafka Streams) | Redis, Kafka, TimescaleDB | não tem |
+
+O traffic-generator do FraudGuard e o demo-spa do TenantHub são ferramentas e não entram na plataforma.
+
+## 2. Diagrama da plataforma
+
+```mermaid
+flowchart TB
+  dev([Dev]) -->|push / PR| gh[GitHub<br/>source + environments]
+  gh --> ci[GitHub Actions<br/>build Jib · test · Trivy · Syft SBOM · Cosign · Infracost · tflint/checkov]
+  ci -->|imagem assinada + SBOM attestation| reg[(Registry<br/>GHCR / local registry:5001)]
+  ci -->|PR bump de tag| gh
+
+  subgraph k8s[Cluster Kubernetes: kind local / EKS]
+    direction TB
+    subgraph ctl[Controle de entrega]
+      argo[Argo CD<br/>app-of-apps + ApplicationSet]
+      rollouts[Argo Rollouts<br/>canary 10→50→100 + AnalysisTemplate]
+    end
+    subgraph adm[Admissão e segredos]
+      kyv[Kyverno<br/>assinatura · non-root · limits]
+      eso[External Secrets]
+      cm[cert-manager]
+    end
+    subgraph edge[Borda]
+      gw[Ingress / Gateway<br/>TLS via cert-manager]
+    end
+    subgraph apps[Namespaces por projeto]
+      ip[instapay]
+      sf[shopflow]
+      th[tenanthub]
+      fg[fraudguard]
+    end
+    subgraph data[Dados in-cluster: só local]
+      pg[(CloudNativePG)]
+      kafka[(Kafka KRaft)]
+      redis[(Redis)]
+      other[(Mongo · ES · SeaweedFS · Timescale)]
+    end
+    subgraph obs[Observabilidade]
+      otel[OTel Collector<br/>agent DaemonSet + gateway]
+      prom[Prometheus Operator<br/>+ Alertmanager]
+      loki[(Loki)]
+      tempo[(Tempo)]
+      graf[Grafana<br/>RED · USE · SLO]
+    end
+    keda[KEDA<br/>HPA por lag Kafka]
+    chaos[Chaos Mesh]
+  end
+
+  argo -->|sync| apps
+  argo -->|sync| ctl & adm & obs
+  reg -->|pull| apps
+  kyv -.->|verifica assinatura no admission| apps
+  eso -->|Secret| apps
+  gw --> ip & sf & th & fg
+  apps -->|OTLP traces| otel
+  apps -->|stdout JSON com traceId| otel
+  prom -->|scrape /actuator/prometheus<br/>com exemplars| apps
+  otel --> tempo & loki
+  prom --> graf
+  loki --> graf
+  tempo --> graf
+  rollouts -->|consulta erro e p99| prom
+  keda -->|lag| kafka
+  chaos -.->|pod kill · latência · falha de banco| apps & data
+  apps --> data
+
+  subgraph aws[AWS: Terraform, validado com plan]
+    vpc[VPC 3 AZ] --- eks[EKS] --- rds[(RDS Postgres)] --- ec[(ElastiCache)] --- msk[(MSK)]
+    iam[IAM least privilege<br/>IRSA / Pod Identity]
+  end
+  eks -. mesmo chart, values de prod .- k8s
+```
+
+Em EKS, a camada "Dados in-cluster" é substituída por RDS, ElastiCache e MSK. Os charts não mudam: só os values (endpoints e o `ClusterSecretStore` da AWS) mudam.
+
+## 3. Fluxo de entrega (GitOps)
+
+```mermaid
+sequenceDiagram
+  participant D as Dev
+  participant CI as GitHub Actions
+  participant R as Registry
+  participant G as environments/ (Git)
+  participant A as Argo CD
+  participant K as Kyverno
+  participant RO as Argo Rollouts
+  participant P as Prometheus
+  D->>CI: merge em main (repo do serviço)
+  CI->>CI: test · Jib distroless · Trivy · Syft
+  CI->>R: push imagem + cosign sign + attest SBOM
+  CI->>G: PR "dev: payment-service → sha-abc" (auto-merge em dev)
+  A->>G: detecta mudança
+  A->>K: apply Rollout
+  K-->>A: aceita só imagem assinada, non-root e com limits
+  A->>RO: Rollout atualizado
+  RO->>RO: canary 10%
+  RO->>P: AnalysisRun (taxa de erro, p99)
+  alt métricas ok
+    RO->>RO: 50% → 100%
+  else métricas violadas
+    RO->>RO: abort + rollback para a stable (sem humano)
+  end
+  D->>G: PR de promoção dev→staging→prod (revisão humana)
+```
+
+## 4. Observabilidade: um traceId do log ao trace
+
+1. A aplicação emite span via Micrometer Tracing, por OTLP, para o OTel Collector, que envia para o Tempo.
+2. A aplicação loga JSON estruturado (formato ECS nativo do Boot 3.5) com `trace.id` em stdout. O collector agent (filelog) lê e envia para o Loki.
+3. O Prometheus faz scrape de `/actuator/prometheus` com exemplars que carregam o traceId.
+4. No Grafana: um ponto do p99 abre o trace pelo exemplar. O trace abre os logs (trace→logs). Uma linha de log abre o trace (derived field).
+
+## 5. Estrutura do repositório
+
+Proposta: um monorepo com as pastas que o enunciado pede. A justificativa está no ADR-0001.
+
+```
+PlatformOps/
+├── Makefile                  # make up | down | images | test | demo-canary | demo-unsigned | load
+├── cluster/                  # kind-config.yaml (1 control-plane + 2 workers), registry local
+├── scripts/                  # bootstrap reprodutível (checa versões, cria cluster, instala Argo, semeia Git)
+├── platform/
+│   ├── helm/
+│   │   ├── spring-boot-lib/  # library chart: probes Actuator, HPA/KEDA, PDB, NetworkPolicy, securityContext, Rollout
+│   │   └── apps/             # 1 chart fino por projeto (instapay, shopflow, tenanthub, fraudguard) que consome a lib
+│   ├── addons/               # values pinados de cada componente (argo-cd, kyverno, kube-prometheus-stack, loki, tempo…)
+│   ├── policies/             # ClusterPolicies Kyverno + testes (kyverno test)
+│   ├── observability/        # dashboards (JSON), PrometheusRules, specs de SLO (Sloth) e regras geradas
+│   ├── build/                # init script Gradle que aplica Jib sem alterar os repos dos projetos
+│   └── chaos/                # experimentos Chaos Mesh
+├── environments/             # repositório de ambientes do GitOps
+│   ├── bootstrap/            # Application raiz (app-of-apps)
+│   ├── platform/             # Applications dos addons
+│   └── {dev,staging,prod}/   # values por ambiente e por projeto (tags de imagem vivem aqui)
+├── infra/terraform/
+│   ├── modules/              # network, eks, rds, elasticache, msk, iam
+│   ├── live/{staging,prod}/  # composição dos módulos + backend S3 com lock
+│   └── tests/                # terraform test (mock_provider) + Terratest opcional
+├── loadtest/k6/
+├── .github/workflows/        # images, platform-ci (helm unittest, kubeconform, kyverno test), terraform (+ Infracost), promote
+└── docs/
+    ├── architecture.md · adr/ · slo.md · cost.md
+    ├── chaos/ · runbooks/ · postmortems/
+```
+
+Os serviços continuam nos repositórios deles (`../instapay` etc.).
+`make images` gera as imagens a partir desses repositórios com Jib, aplicado por um init script Gradle. Nenhum build dos projetos muda.
+
+## 6. Orçamento de recursos (máquina: 16 GB RAM, 8 CPU)
+
+Esta é a restrição que mais pesa no desenho. A tabela é uma estimativa de requests de memória e será medida na Fase 2.
+
+| Bloco | Componentes | Memória estimada |
+|---|---|---|
+| Kubernetes | kind (3 nós) e kube-system | ~0,8 GB |
+| Plataforma | Argo CD e Rollouts, Kyverno, cert-manager, ingress/gateway, ESO, KEDA | ~1,6 GB |
+| Observabilidade | Prometheus, Alertmanager, Grafana, Loki, Tempo, OTel (agent + gateway) | ~2,0 GB |
+| Dados, núcleo | 1 CNPG com bancos por serviço, 1 Kafka KRaft, Redis, SeaweedFS, Timescale | ~2,0 GB |
+| Dados, ShopFlow | Mongo, Elasticsearch, Schema Registry, Debezium Connect | ~2,6 GB |
+| Apps | 15 JVMs a ~320 MB (perfil enxuto: SerialGC, MaxRAMPercentage, CDS) | ~4,8 GB |
+| **Total com todos os serviços** | | **~13,8 GB** |
+
+O total com todos os serviços não cabe no Docker Desktop de uma máquina de 16 GB sem swap. Os projetos anteriores já registraram swap nesta máquina. A proposta, na Q3, é separar a subida por perfis.
+
+## 7. Ambientes
+
+| Ambiente | Onde roda | Conteúdo |
+|---|---|---|
+| dev | kind (namespace por projeto) | tudo do perfil ativo, canary e caos |
+| staging | kind (namespaces `*-staging`) | só os 3 serviços com SLO, 1 réplica; serve para demonstrar a promoção por PR |
+| prod | EKS (Terraform) | renderizado e validado no CI (kubeconform e Kyverno CLI); não roda localmente |
+
+## 8. Decisões (recomendações aceitas em 2026-11-15)
+
+Cada pergunta traz a minha recomendação. As que alteram a stack obrigatória estão marcadas com ⚠.
+
+- **Q1 ⚠ Borda: ingress-nginx foi aposentado.** O projeto foi arquivado em março de 2026 e não recebe mais correções de segurança. Recomendo Gateway API com Envoy Gateway. O cert-manager e o Argo Rollouts (pelo plugin Gateway API) funcionam com ele. O ADR de borda registra o ingress-nginx como requisito original e o motivo da troca. A alternativa é manter o ingress-nginx v1.15.1 pinado, com um ADR de risco aceito.
+- **Q2 ⚠ LocalStack agora exige auth token** desde a versão 2026.03.0, o que quebra o critério de "clone em máquina limpa". Recomendo:
+  - CI sem token: `terraform validate`, tflint, checkov, `terraform test` com `mock_provider` e Infracost.
+  - Um job `plan` contra LocalStack que só roda se existir o secret `LOCALSTACK_AUTH_TOKEN`. Esse token é gratuito para uso não comercial.
+
+  O `make up` não depende de LocalStack.
+- **Q3 Perfis de subida.** Recomendo:
+  - `make up` = plataforma + InstaPay + TenantHub + FraudGuard (~11 GB). Cobre todos os critérios de aceite.
+  - `make up PROFILE=full` = adiciona o ShopFlow inteiro. Exige cerca de 14 GB para o Docker (CI runner ou máquina maior).
+
+  Em ambos os perfis, Chaos Mesh e KEDA só sobem quando a fase deles precisar.
+- **Q4 Origem do Git para o Argo CD.** O Argo precisa de um Git acessível pelo cluster, e a promoção por PR precisa de PRs. Recomendo criar um repositório no GitHub (a conta `epagel4` já está autenticada no `gh`). Ele seria a fonte do Argo e do Actions, com imagens no GHCR assinadas keyless (OIDC). Localmente, o `make images` assina com uma chave Cosign gerada por máquina. A política Kyverno aceita as duas identidades.
+
+  A alternativa é um Gitea dentro do cluster, semeado pelo `make up`. Funciona offline e mantém o padrão local-only dos outros projetos, mas a parte "PR e Actions" fica só no GitHub.
+- **Q5 Imagens em máquina limpa.** Isto depende da Q4. Com GitHub, o `make up` puxa imagens assinadas do GHCR e não precisa dos repositórios irmãos. Sem GitHub, a máquina limpa precisa dos quatro repositórios clonados lado a lado (`make up` chama `make images`).
+- **Q6 TenantHub e FraudGuard não têm tracing.** Recomendo adicionar `micrometer-tracing-bridge-otel` e o exporter OTLP nos dois repositórios, cerca de 2 linhas por build-logic. A alternativa é injetar o OTel Java agent pelo OTel Operator, que não muda código mas custa cerca de 60 MB por pod e aumenta o startup. Esta é a única mudança proposta fora deste repositório.
