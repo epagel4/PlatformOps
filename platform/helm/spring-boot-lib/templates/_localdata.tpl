@@ -54,6 +54,17 @@ spec:
       ports: [{ port: 5432 }, { port: 8000 }]
     - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $.Values.global.observabilityNamespace }} } } }]
       ports: [{ port: 9187 }]
+{{- if $.Values.global.serviceMonitor }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ $cluster }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  selector: { matchLabels: { cnpg.io/cluster: {{ $cluster }} } }
+  podMetricsEndpoints: [{ port: metrics }]
+{{- end }}
 {{- end }}{{ end }}
 {{- with $d.valkey }}{{ if .enabled }}
 {{- $name := printf "%s-valkey" $p }}

@@ -1,0 +1,32 @@
+# Recebe OTLP das aplicações e envia traces ao Tempo. Ponto único para amostragem (tail sampling em prod, ADR-0003).
+fullnameOverride: otel-gateway
+mode: deployment
+replicaCount: 1
+image: { repository: otel/opentelemetry-collector-k8s }
+presets:
+  kubernetesAttributes: { enabled: true }   # namespace, deployment e pod em cada span, pela IP de origem
+resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+ports:
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+  metrics: { enabled: true }   # métricas do próprio collector (8888), para o ServiceMonitor
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+  exporters:
+    otlp/tempo:
+      endpoint: tempo.observability.svc:4317
+      tls: { insecure: true }
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, k8sattributes, batch]
+        exporters: [otlp/tempo]
+      metrics: null
+      logs: null
+serviceMonitor: { enabled: true }

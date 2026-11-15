@@ -59,6 +59,7 @@ tests:
     asserts:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_OTLP_TRACING_ENDPOINT, value: "http://otel:4318/v1/traces" } }
       - notContains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_TRACING_ENABLED, value: "false" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY, value: "0.1" } }
 
   - it: secretEnv vira secretKeyRef (segredo nunca em texto no manifesto)
     set: { services.api.secretEnv: { DB_PASSWORD: { secret: db, key: password } } }

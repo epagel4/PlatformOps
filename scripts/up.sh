@@ -51,10 +51,25 @@ step "Kafka KRaft compartilhado (namespace data)"
 sed 's|${KAFKA_IMAGE}|'"$KAFKA_IMAGE"'|' platform/addons/kafka/kafka.yaml | k apply -f -
 k -n data rollout status statefulset/kafka --timeout=180s
 
+step "Observabilidade: kube-prometheus-stack $KPS_CHART_VERSION, Loki, Tempo, OTel Collector"
+k create namespace observability --dry-run=client -o yaml | k apply -f - >/dev/null
+k label namespace observability platformops.io/gateway=true --overwrite >/dev/null
+# shortcut: senha do Grafana gerada localmente e guardada só no cluster; vira ExternalSecret na Fase 5.
+k -n observability get secret grafana-admin >/dev/null 2>&1 || k -n observability create secret generic grafana-admin \
+  --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 18)" >/dev/null
+hi() { helm --kube-context "$CTX" upgrade --install "$1" "$2" --version "$3" -n observability -f "platform/addons/$1/values.yaml" --wait --timeout 8m "${@:4}"; }
+hi kube-prometheus-stack kube-prometheus-stack "$KPS_CHART_VERSION" --repo https://prometheus-community.github.io/helm-charts
+hi loki loki "$LOKI_CHART_VERSION" --repo https://grafana-community.github.io/helm-charts
+hi tempo tempo "$TEMPO_CHART_VERSION" --repo https://grafana-community.github.io/helm-charts
+hi otel-gateway opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
+hi otel-agent opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
+k apply -k platform/observability >/dev/null
+
 step "CA local, Gateway e redirect HTTP→HTTPS"
 k apply -f platform/addons/edge/ca.yaml
 k -n cert-manager wait certificate/platformops-root-ca --for=condition=Ready --timeout=120s
 k apply -f platform/addons/edge/gateway.yaml
+k apply -f platform/addons/edge/observability-routes.yaml
 k -n envoy-gateway-system wait gateway/platform --for=condition=Programmed --timeout=180s
 k -n envoy-gateway-system wait certificate/platform-gateway-tls --for=condition=Ready --timeout=120s
 

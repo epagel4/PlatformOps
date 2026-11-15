@@ -31,3 +31,10 @@ Precisamos de métricas, logs e traces correlacionados por traceId; dashboards R
 - TenantHub e FraudGuard ainda não emitem traces. Veja a Q6 em `docs/architecture.md`.
 - Amostragem: 100% em dev. Em prod, tail sampling no gateway: 100% de erros e lentos, 10% do resto.
 - Orçamento estimado de memória da stack: ~2 GB (`docs/architecture.md`, seção 6).
+
+## Adendo da implementação (Fase 4, 2026-11-15)
+
+- **Charts**: os charts do Grafana em `grafana/helm-charts` pararam em Loki 3.6, Tempo 2.9 e Grafana 12.3. Os mantidos estão em `grafana-community`: Loki 3.7 e **Tempo 3.1**.
+- **Coletores**: são dois releases do mesmo chart. `otel-gateway` (Deployment, só traces) e `otel-agent` (DaemonSet, só logs). As métricas continuam por pull.
+- **Sem metrics-generator do Tempo** (service graph e span metrics): o RED já vem do Micrometer. Fica para quando houver serviço sem Micrometer.
+- **Correlação log↔trace**: usa o `trace_id` do registro OTLP (structured metadata no Loki), e não uma regex no corpo do log. Não depende do formato do JSON nem quebra se o campo mudar de posição.

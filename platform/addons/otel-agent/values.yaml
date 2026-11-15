@@ -1,0 +1,62 @@
+# DaemonSet: lê os logs dos pods do nó (CRI), promove traceId/spanId do JSON ECS do Spring para o registro OTLP e envia ao Loki.
+fullnameOverride: otel-agent
+mode: daemonset
+image: { repository: otel/opentelemetry-collector-k8s }
+presets:
+  logsCollection: { enabled: true }
+  kubernetesAttributes: { enabled: true }
+resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+ports:
+  otlp: { enabled: false }
+  otlp-http: { enabled: false }
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+  metrics: { enabled: true }
+config:
+  receivers:
+    otlp: null
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    filelog:
+      # kube-system é ruído; observability evita laço (o agente lendo os próprios envios ao Loki).
+      exclude:
+        - /var/log/pods/kube-system_*/*/*.log
+        - /var/log/pods/observability_*/*/*.log
+      operators:
+        - { type: container, id: container-parser }
+        - type: json_parser
+          id: ecs
+          if: 'body matches "^\\{"'
+          parse_from: body
+          parse_to: attributes.ecs
+          on_error: send_quiet
+          severity: { parse_from: attributes.ecs.log.level, on_error: send_quiet }
+        - type: trace_parser
+          if: 'attributes.ecs != nil and attributes.ecs.traceId != nil'
+          trace_id: { parse_from: attributes.ecs.traceId }
+          span_id: { parse_from: attributes.ecs.spanId }
+        # O body continua com o JSON completo (consultável com | json no Loki); não duplicar tudo como structured metadata.
+        - { type: remove, if: 'attributes.ecs != nil', field: attributes.ecs }
+  processors:
+    transform/service-name:
+      log_statements:
+        - context: resource
+          statements:
+            - set(attributes["service.name"], attributes["k8s.deployment.name"]) where attributes["k8s.deployment.name"] != nil
+            - set(attributes["service.name"], attributes["k8s.statefulset.name"]) where attributes["service.name"] == nil and attributes["k8s.statefulset.name"] != nil
+            - set(attributes["service.name"], attributes["k8s.container.name"]) where attributes["service.name"] == nil
+  exporters:
+    otlphttp/loki:
+      endpoint: http://loki.observability.svc:3100/otlp
+  service:
+    pipelines:
+      logs:
+        receivers: [filelog]
+        processors: [memory_limiter, k8sattributes, transform/service-name, batch]
+        exporters: [otlphttp/loki]
+      traces: null
+      metrics: null
+serviceMonitor: { enabled: true }

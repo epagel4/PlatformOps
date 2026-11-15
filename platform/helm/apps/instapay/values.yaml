@@ -5,8 +5,9 @@ global:
   domain: platformops.localhost
   gateway: { name: platform, namespace: envoy-gateway-system }
   observabilityNamespace: observability
-  otlpEndpoint: ""          # ligado na Fase 4 (OTel Collector)
-  serviceMonitor: false     # ligado na Fase 4 (Prometheus Operator)
+  otlpEndpoint: http://otel-gateway.observability.svc:4318/v1/traces
+  tracingSamplingProbability: "1.0"   # dev: 100%; staging/prod sobrescrevem (tail sampling no gateway, ADR-0003)
+  serviceMonitor: true
   egressTo:
     - { namespace: data, ports: [9092] }   # Kafka compartilhado
 

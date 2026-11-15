@@ -1,0 +1,84 @@
+fullnameOverride: kps
+# kind: control plane escuta só em 127.0.0.1; sem estes alvos os alertas TargetDown disparariam sempre. Em EKS o control plane é gerenciado.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+defaultRules:
+  rules: { etcd: false, kubeSchedulerAlerting: false, kubeSchedulerRecording: false, kubeControllerManager: false, kubeProxy: false }
+
+prometheusOperator:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    retention: 2d
+    retentionSize: 4GB
+    # Exemplars levam o trace_id do Micrometer até o Grafana (p99 → trace).
+    enableFeatures: [exemplar-storage]
+    exemplars: { maxSize: 100000 }
+    # Sem estes, o Prometheus só enxerga ServiceMonitors com o label do release Helm.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources: { requests: { cpu: 100m, memory: 512Mi }, limits: { memory: 1Gi } }
+    storageSpec:
+      volumeClaimTemplate:
+        spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 5Gi } } }
+
+alertmanager:
+  alertmanagerSpec:
+    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+
+kube-state-metrics:
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
+prometheus-node-exporter:
+  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
+
+grafana:
+  admin: { existingSecret: grafana-admin, userKey: admin-user, passwordKey: admin-password }
+  resources: { requests: { cpu: 20m, memory: 160Mi }, limits: { memory: 384Mi } }
+  grafana.ini:
+    server: { root_url: https://grafana.platformops.localhost }
+    analytics: { reporting_enabled: false, check_for_updates: false }
+  sidecar:
+    dashboards: { enabled: true, label: grafana_dashboard, labelValue: "1", searchNamespace: ALL }
+    datasources:
+      exemplarTraceIdDestinations: { datasourceUid: tempo, traceIdLabelName: trace_id }
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.observability.svc:3100
+      jsonData:
+        derivedFields:
+          # trace_id vem como structured metadata (o agente OTel promove o campo do log ECS para o trace_id do registro).
+          - name: trace_id
+            matcherType: label
+            matcherRegex: trace_id
+            datasourceUid: tempo
+            url: "$${__value.raw}"
+            urlDisplayLabel: Abrir trace
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      url: http://tempo.observability.svc:3200
+      jsonData:
+        nodeGraph: { enabled: true }
+        lokiSearch: { datasourceUid: loki }
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: -2m
+          spanEndTimeShift: 2m
+          filterByTraceID: true
+          tags: [{ key: service.name, value: service_name }]
+        tracesToMetrics:
+          datasourceUid: prometheus
+          spanStartTimeShift: -5m
+          spanEndTimeShift: 5m
+          tags: [{ key: k8s.namespace.name, value: namespace }]
+          queries:
+            - name: p99 do serviço
+              query: 'histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{$$__tags}[5m])))'

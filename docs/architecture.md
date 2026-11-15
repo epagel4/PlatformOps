@@ -192,6 +192,8 @@ Esta é a restrição que mais pesa no desenho. A tabela é uma estimativa de re
 
 Medição da Fase 2 (`docker stats`): os 3 nós do kind, com kube-system, cert-manager e Envoy Gateway, usam 1,86 GiB (control-plane 1,23, workers 0,31 cada), mais 38 MiB do registry. A linha "Kubernetes" da tabela estava subestimada em cerca de 0,6 GB.
 
+Medição da Fase 4: plataforma + observabilidade + InstaPay (2 serviços, Postgres, Valkey) + Kafka usam **7,4 GiB** (workers 3,1 e 2,4; control-plane 1,9). Com Docker em 11,7 GiB, sobram ~4,3 GiB para Argo CD, TenantHub e FraudGuard na Fase 5, o que é apertado. O `make up` do zero leva ~6m40s (a observabilidade acrescenta ~4 min).
+
 O total com todos os serviços não cabe no Docker Desktop de uma máquina de 16 GB sem swap. Os projetos anteriores já registraram swap nesta máquina. A proposta, na Q3, é separar a subida por perfis.
 
 ## 7. Ambientes

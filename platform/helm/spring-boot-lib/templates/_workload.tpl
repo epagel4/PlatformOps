@@ -81,6 +81,7 @@ spec:
             - { name: LOGGING_STRUCTURED_FORMAT_CONSOLE, value: "ecs" }
             {{- if $g.otlpEndpoint }}
             - { name: MANAGEMENT_OTLP_TRACING_ENDPOINT, value: {{ $g.otlpEndpoint | quote }} }
+            - { name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY, value: {{ $g.tracingSamplingProbability | default "0.1" | quote }} }
             {{- else }}
             - { name: MANAGEMENT_TRACING_ENABLED, value: "false" }
             {{- end }}
