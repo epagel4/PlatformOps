@@ -5,8 +5,21 @@ Plataforma de execução (Kubernetes, GitOps, observabilidade, SLOs e supply cha
 - Arquitetura e decisões em aberto: [docs/architecture.md](docs/architecture.md)
 - ADRs: [docs/adr/](docs/adr/)
 
+## Subir localmente
+
+Pré-requisitos: Docker, `make`, `curl`. `kind`, `kubectl` e `helm` são baixados em versões pinadas (com sha256) para `.bin/`.
+
+```bash
+make up      # cluster kind (1 control-plane + 2 workers), registry localhost:5001, cert-manager, Envoy Gateway, CA local
+make smoke   # imagem do registry local → HTTPRoute → HTTPS validado pela CA; HTTP→301; host sem rota → 404
+make down
+```
+
+Serviços ficam em `https://<nome>.platformops.localhost`. Para o navegador confiar, importe `.certs/platformops-ca.crt`.
+
 | Fase | Status |
 |---|---|
 | 1. Arquitetura, estrutura e ADRs | feito |
+| 2. Cluster kind reprodutível, registry local, Gateway API + cert-manager | feito |
 
 ![Plataforma](docs/img/architecture-1.svg)

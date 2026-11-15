@@ -1,0 +1,4 @@
+deployment:
+  replicas: 1
+  envoyGateway:
+    resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }

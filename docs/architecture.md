@@ -178,6 +178,8 @@ Esta é a restrição que mais pesa no desenho. A tabela é uma estimativa de re
 | Apps | 15 JVMs a ~320 MB (perfil enxuto: SerialGC, MaxRAMPercentage, CDS) | ~4,8 GB |
 | **Total com todos os serviços** | | **~13,8 GB** |
 
+Medição da Fase 2 (`docker stats`): os 3 nós do kind, com kube-system, cert-manager e Envoy Gateway, usam 1,86 GiB (control-plane 1,23, workers 0,31 cada), mais 38 MiB do registry. A linha "Kubernetes" da tabela estava subestimada em cerca de 0,6 GB.
+
 O total com todos os serviços não cabe no Docker Desktop de uma máquina de 16 GB sem swap. Os projetos anteriores já registraram swap nesta máquina. A proposta, na Q3, é separar a subida por perfis.
 
 ## 7. Ambientes

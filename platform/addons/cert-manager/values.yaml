@@ -1,0 +1,15 @@
+crds:
+  enabled: true
+  keep: true
+config:
+  apiVersion: controller.config.cert-manager.io/v1alpha1
+  kind: ControllerConfiguration
+  enableGatewayAPI: true   # gateway-shim: emite o certificado a partir da anotação no Gateway
+resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
+webhook:
+  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
+cainjector:
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { memory: 128Mi } }
+prometheus:
+  enabled: true
+  servicemonitor: { enabled: false }  # ligado na Fase 4, quando o Prometheus Operator existir
