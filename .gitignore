@@ -1,2 +1,4 @@
 .bin/
 .certs/
+.build/
+platform/helm/**/charts/*.tgz

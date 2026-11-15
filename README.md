@@ -12,6 +12,9 @@ Pré-requisitos: Docker, `make`, `curl`. `kind`, `kubectl` e `helm` são baixado
 ```bash
 make up      # cluster kind (1 control-plane + 2 workers), registry localhost:5001, cert-manager, Envoy Gateway, CA local
 make smoke   # imagem do registry local → HTTPRoute → HTTPS validado pela CA; HTTP→301; host sem rota → 404
+make images P=instapay   # Jib multi-arch (amd64+arm64) sobre distroless, a partir de ../instapay
+make deploy P=instapay   # chart do projeto + Postgres CNPG + Valkey; https://payment.platformops.localhost
+make test    # helm unittest da library chart + helm lint --strict dos charts
 make down
 ```
 
@@ -21,5 +24,6 @@ Serviços ficam em `https://<nome>.platformops.localhost`. Para o navegador conf
 |---|---|
 | 1. Arquitetura, estrutura e ADRs | feito |
 | 2. Cluster kind reprodutível, registry local, Gateway API + cert-manager | feito |
+| 3. Library chart Helm, deploy do InstaPay, helm unittest, calibração ([capacity](docs/capacity.md)) | feito |
 
 ![Plataforma](docs/img/architecture-1.svg)

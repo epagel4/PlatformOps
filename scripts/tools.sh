@@ -26,4 +26,15 @@ fetch kubectl "$KUBECTL_VERSION" "https://dl.k8s.io/release/$KUBECTL_VERSION/bin
   "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/$OS/$ARCH/kubectl.sha256"
 fetch helm "$HELM_VERSION" "https://get.helm.sh/helm-$HELM_VERSION-$OS-$ARCH.tar.gz" \
   "https://get.helm.sh/helm-$HELM_VERSION-$OS-$ARCH.tar.gz.sha256sum"
+# helm-unittest: o hook de instalação do plugin quebra no macOS (sha256sum GNU); instalamos o pacote da plataforma e verificamos nós mesmos.
+export HELM_PLUGINS="$PWD/$BIN/helm-plugins"
+if [[ ! -f "$HELM_PLUGINS/.unittest-$HELM_UNITTEST_VERSION" ]]; then
+  base="https://github.com/helm-unittest/helm-unittest/releases/download/v$HELM_UNITTEST_VERSION"
+  pkg="helm-unittest-${OS/darwin/macos}-$ARCH-$HELM_UNITTEST_VERSION.tgz"
+  tmp=$(mktemp -d); curl -fsSL "$base/$pkg" -o "$tmp/$pkg"
+  want=$(curl -fsSL "$base/helm-unittest-checksum.sha" | awk -v f="$pkg" '$2 ~ f"$" {print $1}')
+  [[ -n "$want" && "$(sha256 "$tmp/$pkg")" == "$want" ]] || { echo "checksum inválido para $pkg" >&2; exit 1; }
+  rm -rf "$HELM_PLUGINS/unittest"; mkdir -p "$HELM_PLUGINS/unittest"; tar -xzf "$tmp/$pkg" -C "$HELM_PLUGINS/unittest"
+  touch "$HELM_PLUGINS/.unittest-$HELM_UNITTEST_VERSION"; rm -rf "$tmp"; echo "instalado helm-unittest $HELM_UNITTEST_VERSION"
+fi
 command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker não está rodando" >&2; exit 1; }

@@ -1,0 +1,49 @@
+suite: Escala (replicas, HPA, KEDA, PDB)
+templates: [templates/all.yaml]
+tests:
+  - it: sem autoscaling, Deployment fixa replicas e não há HPA
+    asserts:
+      - equal: { path: spec.replicas, value: 2 }
+        documentSelector: { path: kind, value: Deployment }
+      - containsDocument: { kind: HorizontalPodAutoscaler, apiVersion: autoscaling/v2 }
+        not: true
+
+  - it: com HPA por CPU, replicas sai do Deployment (o HPA é o dono)
+    set: { services.api.autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 6 } }
+    asserts:
+      - notExists: { path: spec.replicas }
+        documentSelector: { path: kind, value: Deployment }
+      - equal: { path: spec.minReplicas, value: 3 }
+        documentSelector: { path: kind, value: HorizontalPodAutoscaler }
+      - equal: { path: "spec.metrics[0].resource.target.averageUtilization", value: 70 }
+        documentSelector: { path: kind, value: HorizontalPodAutoscaler }
+      - equal: { path: spec.behavior.scaleUp.stabilizationWindowSeconds, value: 60 }
+        documentSelector: { path: kind, value: HorizontalPodAutoscaler }
+
+  - it: com KEDA, gera ScaledObject (lag Kafka + CPU) e nenhum HPA concorrente
+    set:
+      services.api.autoscaling.enabled: true
+      services.api.keda: { enabled: true, kafka: { bootstrapServers: "kafka:9092", consumerGroup: g, topic: t } }
+    asserts:
+      - containsDocument: { kind: HorizontalPodAutoscaler, apiVersion: autoscaling/v2 }
+        not: true
+      - equal: { path: "spec.triggers[0].type", value: kafka }
+        documentSelector: { path: kind, value: ScaledObject }
+      - equal: { path: "spec.triggers[0].metadata.lagThreshold", value: "100" }
+        documentSelector: { path: kind, value: ScaledObject }
+      - equal: { path: "spec.triggers[1].type", value: cpu }
+        documentSelector: { path: kind, value: ScaledObject }
+      - notExists: { path: spec.replicas }
+        documentSelector: { path: kind, value: Deployment }
+
+  - it: KEDA sem topic falha o render
+    set: { services.api.keda: { enabled: true, kafka: { bootstrapServers: "k:9092", consumerGroup: g } } }
+    asserts:
+      - failedTemplate: { errorPattern: "services.api.keda.kafka.topic" }
+
+  - it: PDB usa maxUnavailable (não trava drain com 1 réplica)
+    set: { services.api.replicas: 1 }
+    documentSelector: { path: kind, value: PodDisruptionBudget }
+    asserts:
+      - equal: { path: spec.maxUnavailable, value: 1 }
+      - notExists: { path: spec.minAvailable }

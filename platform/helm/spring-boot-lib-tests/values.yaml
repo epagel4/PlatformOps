@@ -1,0 +1,11 @@
+global:
+  project: demo
+  imageRegistry: registry.example
+  domain: example.test
+  gateway: { name: platform, namespace: gw }
+  observabilityNamespace: observability
+  otlpEndpoint: ""
+  serviceMonitor: false
+services:
+  api:
+    image: { repository: demo/api, tag: "1.0.0" }

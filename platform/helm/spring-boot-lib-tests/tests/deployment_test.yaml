@@ -1,0 +1,74 @@
+suite: Deployment (defaults seguros)
+templates: [templates/all.yaml]
+tests:
+  - it: securityContext restritivo no pod e no container
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 65532 }
+      - equal: { path: spec.template.spec.securityContext.seccompProfile.type, value: RuntimeDefault }
+      - equal: { path: spec.template.spec.automountServiceAccountToken, value: false }
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+      - equal: { path: "spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation", value: false }
+      - equal: { path: "spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL] }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: tmp, mountPath: /tmp } }
+
+  - it: probes do Actuator na porta de management, nunca na porta de tráfego
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].startupProbe.httpGet", value: { path: /actuator/health/liveness, port: management } }
+      - equal: { path: "spec.template.spec.containers[0].livenessProbe.httpGet", value: { path: /actuator/health/liveness, port: management } }
+      - equal: { path: "spec.template.spec.containers[0].readinessProbe.httpGet", value: { path: /actuator/health/readiness, port: management } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_SERVER_PORT, value: "8090" } }
+      - contains: { path: "spec.template.spec.containers[0].ports", content: { name: management, containerPort: 8090 } }
+
+  - it: requests e limits sempre presentes
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - exists: { path: "spec.template.spec.containers[0].resources.requests.memory" }
+      - exists: { path: "spec.template.spec.containers[0].resources.requests.cpu" }
+      - exists: { path: "spec.template.spec.containers[0].resources.limits.memory" }
+      - exists: { path: "spec.template.spec.containers[0].resources.limits.cpu" }
+
+  - it: override parcial de resources preserva o resto do default
+    set: { services.api.resources.limits.memory: 1Gi }
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].resources.limits", value: { cpu: "2", memory: 1Gi } }
+      - equal: { path: "spec.template.spec.containers[0].resources.requests", value: { cpu: 100m, memory: 384Mi } }
+
+  - it: imagem por digest tem precedência sobre tag
+    set: { services.api.image.digest: "sha256:abc" }
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].image", value: registry.example/demo/api@sha256:abc }
+
+  - it: imagem sem digest nem tag falha o render
+    set: { services.api.image: { repository: demo/api, tag: null } }
+    asserts:
+      - failedTemplate: { errorPattern: "services.api.image: informe digest ou tag" }
+
+  - it: tracing desligado sem endpoint OTLP e ligado com endpoint
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_TRACING_ENABLED, value: "false" } }
+
+  - it: endpoint OTLP global vira env
+    set: { global.otlpEndpoint: "http://otel:4318/v1/traces" }
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_OTLP_TRACING_ENDPOINT, value: "http://otel:4318/v1/traces" } }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: MANAGEMENT_TRACING_ENABLED, value: "false" } }
+
+  - it: secretEnv vira secretKeyRef (segredo nunca em texto no manifesto)
+    set: { services.api.secretEnv: { DB_PASSWORD: { secret: db, key: password } } }
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: password } } }
+
+  - it: preStop sleep para drenar conexões antes do shutdown
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].lifecycle.preStop.sleep.seconds", value: 5 }

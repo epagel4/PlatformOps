@@ -1,0 +1,4 @@
+# dev (kind). As tags/digests de imagem entram aqui por PR a partir da Fase 5; na Fase 3 vêm de .build/ (make images).
+services:
+  payment-service:
+    autoscaling: { minReplicas: 2, maxReplicas: 3 }

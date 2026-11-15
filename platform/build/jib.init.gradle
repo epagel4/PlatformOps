@@ -1,0 +1,26 @@
+// Aplica o Jib a todo projeto Spring Boot sem alterar o build dos repositórios dos serviços.
+// Uso: ./gradlew -I jib.init.gradle :modulo:jib -Djib.to.image=...  (scripts/images.sh)
+initscript {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath "com.google.cloud.tools:jib-gradle-plugin:${System.getenv('JIB_VERSION')}" }
+}
+allprojects {
+    plugins.withId('org.springframework.boot') {
+        project.apply plugin: com.google.cloud.tools.jib.gradle.JibPlugin
+        project.jib {
+            from {
+                image = System.getenv('JIB_BASE_IMAGE')   // distroless java21 nonroot, pinado pelo digest do índice multi-arch
+                // Default do Jib é só amd64; kind em Apple Silicon e EKS Graviton são arm64.
+                platforms {
+                    platform { architecture = 'amd64'; os = 'linux' }
+                    platform { architecture = 'arm64'; os = 'linux' }
+                }
+            }
+            container {
+                user = '65532:65532'
+                ports = ['8080', '8090']
+                // Flags de JVM vêm do chart (JAVA_TOOL_OPTIONS), não da imagem: a mesma imagem serve a todos os ambientes.
+            }
+        }
+    }
+}

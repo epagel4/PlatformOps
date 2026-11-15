@@ -1,0 +1,5 @@
+apiVersion: v2
+name: spring-boot-lib
+description: Padrões de execução para serviços Spring Boot (probes Actuator, HPA/KEDA, PDB, NetworkPolicy, securityContext restritivo)
+type: library
+version: 0.1.0

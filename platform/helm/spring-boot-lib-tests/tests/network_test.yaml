@@ -1,0 +1,58 @@
+suite: Rede (NetworkPolicy, HTTPRoute, ServiceMonitor)
+templates: [templates/all.yaml]
+tests:
+  - it: sem rota, Gateway não entra na NetworkPolicy e não há HTTPRoute
+    asserts:
+      - notContains:
+          path: spec.ingress
+          content: { from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: gw } } }], ports: [{ port: http }] }
+        documentSelector: { path: kind, value: NetworkPolicy }
+      - containsDocument: { kind: HTTPRoute, apiVersion: gateway.networking.k8s.io/v1 }
+        not: true
+
+  - it: com rota, cria HTTPRoute no Gateway e libera o namespace dele
+    set: { services.api.route.host: api }
+    asserts:
+      - equal: { path: spec.hostnames, value: [api.example.test] }
+        documentSelector: { path: kind, value: HTTPRoute }
+      - equal: { path: "spec.parentRefs[0]", value: { name: platform, namespace: gw, sectionName: https } }
+        documentSelector: { path: kind, value: HTTPRoute }
+      - contains:
+          path: spec.ingress
+          content: { from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: gw } } }], ports: [{ port: http }] }
+        documentSelector: { path: kind, value: NetworkPolicy }
+
+  - it: Prometheus só alcança a porta de management
+    documentSelector: { path: kind, value: NetworkPolicy }
+    asserts:
+      - contains:
+          path: spec.ingress
+          content: { from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }], ports: [{ port: management }] }
+
+  - it: egress é default-deny com DNS liberado e destinos globais + do serviço
+    set:
+      global.egressTo: [{ namespace: data, ports: [9092] }]
+      services.api.networkPolicy.egressTo: [{ namespace: other, ports: [5432, 6379] }]
+    documentSelector: { path: kind, value: NetworkPolicy }
+    asserts:
+      - equal: { path: spec.policyTypes, value: [Ingress, Egress] }
+      - contains:
+          path: spec.egress
+          content: { to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }, podSelector: { matchLabels: { k8s-app: kube-dns } } }], ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }] }
+      - contains:
+          path: spec.egress
+          content: { to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: data } } }], ports: [{ port: 9092 }] }
+      - contains:
+          path: spec.egress
+          content: { to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: other } } }], ports: [{ port: 5432 }, { port: 6379 }] }
+
+  - it: ServiceMonitor só quando o Prometheus Operator existe (global.serviceMonitor)
+    set: { global.serviceMonitor: true }
+    documentSelector: { path: kind, value: ServiceMonitor }
+    asserts:
+      - equal: { path: "spec.endpoints[0]", value: { port: management, path: /actuator/prometheus, interval: 15s } }
+
+  - it: ServiceMonitor desligado por padrão
+    asserts:
+      - containsDocument: { kind: ServiceMonitor, apiVersion: monitoring.coreos.com/v1 }
+        not: true

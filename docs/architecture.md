@@ -140,7 +140,9 @@ PlatformOps/
 ├── platform/
 │   ├── helm/
 │   │   ├── spring-boot-lib/  # library chart: probes Actuator, HPA/KEDA, PDB, NetworkPolicy, securityContext, Rollout
+│   │   ├── spring-boot-lib-tests/  # chart-fixture + suítes helm unittest da lib
 │   │   └── apps/             # 1 chart fino por projeto (instapay, shopflow, tenanthub, fraudguard) que consome a lib
+│   ├── catalog.tsv           # projeto → serviço → repositório → módulo Gradle (fonte do make images)
 │   ├── addons/               # values pinados de cada componente (argo-cd, kyverno, kube-prometheus-stack, loki, tempo…)
 │   ├── policies/             # ClusterPolicies Kyverno + testes (kyverno test)
 │   ├── observability/        # dashboards (JSON), PrometheusRules, specs de SLO (Sloth) e regras geradas
@@ -163,6 +165,16 @@ PlatformOps/
 
 Os serviços continuam nos repositórios deles (`../instapay` etc.).
 `make images` gera as imagens a partir desses repositórios com Jib, aplicado por um init script Gradle. Nenhum build dos projetos muda.
+
+### Dados locais (definido na Fase 3)
+
+| Dependência | Local (kind) | EKS |
+|---|---|---|
+| Postgres | 1 Cluster CloudNativePG por projeto, **no namespace do projeto**: o Secret `<projeto>-pg-app` fica junto de quem o usa, e a NetworkPolicy só aceita o próprio namespace | RDS Postgres |
+| Redis | Valkey 8.1 por projeto, só cache (sem persistência, `volatile-lru`) | ElastiCache for Valkey |
+| Kafka | 1 broker KRaft compartilhado no namespace `data` | MSK |
+
+Os templates de dados locais ficam na lib (`lib.localData`) e são ligados por `localData.*.enabled`. Em prod eles ficam desligados e os values apontam para os serviços gerenciados.
 
 ## 6. Orçamento de recursos (máquina: 16 GB RAM, 8 CPU)
 

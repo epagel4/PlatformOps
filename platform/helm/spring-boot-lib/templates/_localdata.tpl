@@ -1,0 +1,108 @@
+{{/*
+Dados locais por projeto, no namespace do projeto (os Secrets ficam junto de quem os usa).
+Só para kind: em EKS, localData.*.enabled=false e os values apontam para RDS e ElastiCache.
+*/}}
+{{- define "lib.localData" -}}
+{{- $p := .Values.global.project -}}
+{{- $d := .Values.localData | default dict -}}
+{{- with $d.postgres }}{{ if .enabled }}
+{{- $cluster := printf "%s-pg" $p }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $cluster }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  instances: {{ .instances | default 1 }}
+  # Default 180s: no restart do primário o Postgres recusa conexões novas esperando as sessões abertas (pool Hikari) saírem.
+  smartShutdownTimeout: 10
+  storage: { size: {{ .storage | default "1Gi" }} }
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 384Mi }
+  postgresql:
+    parameters: { shared_buffers: 64MB, max_connections: "100" }
+  # initdb cria o owner e o Secret <cluster>-app (username, password, jdbc-uri).
+  bootstrap:
+    initdb: { database: {{ first .databases }}, owner: {{ .owner }} }
+{{- range rest .databases }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ $cluster }}-{{ . }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  name: {{ . }}
+  owner: {{ $.Values.localData.postgres.owner }}
+  cluster: { name: {{ $cluster }} }
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $cluster }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  podSelector: { matchLabels: { cnpg.io/cluster: {{ $cluster }} } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: {} }]
+      ports: [{ port: 5432 }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cnpg-system } } }]
+      ports: [{ port: 5432 }, { port: 8000 }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $.Values.global.observabilityNamespace }} } } }]
+      ports: [{ port: 9187 }]
+{{- end }}{{ end }}
+{{- with $d.valkey }}{{ if .enabled }}
+{{- $name := printf "%s-valkey" $p }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: { app.kubernetes.io/name: {{ $name }}, app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: {{ $name }} } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ $name }}, app.kubernetes.io/part-of: {{ $p }} }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: valkey
+          image: {{ .image }}
+          # Só cache (a fonte da verdade é o Postgres): sem persistência, LRU nas chaves com TTL.
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-lru"]
+          ports: [{ name: valkey, containerPort: 6379 }]
+          readinessProbe: { tcpSocket: { port: valkey }, periodSeconds: 5 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: "500m", memory: 96Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, emptyDir: { sizeLimit: 16Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports: [{ name: valkey, port: 6379, targetPort: valkey }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels: { app.kubernetes.io/part-of: {{ $p }} }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: {{ $name }} } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: {} }]
+      ports: [{ port: 6379 }]
+{{- end }}{{ end }}
+{{- end -}}

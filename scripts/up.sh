@@ -30,13 +30,26 @@ data:
     host: "localhost:5001"
 YAML
 
+step "Envoy Gateway $ENVOY_GATEWAY_VERSION (Gateway API)"
+helm --kube-context "$CTX" upgrade --install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
+  --version "$ENVOY_GATEWAY_VERSION" -n envoy-gateway-system --create-namespace -f platform/addons/envoy-gateway/values.yaml --wait --timeout 5m
+
+# cert-manager com enableGatewayAPI não sobe sem os CRDs da Gateway API, que vêm com o Envoy Gateway: a ordem importa.
 step "cert-manager $CERT_MANAGER_VERSION"
 helm --kube-context "$CTX" upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
   --version "$CERT_MANAGER_VERSION" -n cert-manager --create-namespace -f platform/addons/cert-manager/values.yaml --wait --timeout 5m
 
-step "Envoy Gateway $ENVOY_GATEWAY_VERSION (Gateway API)"
-helm --kube-context "$CTX" upgrade --install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
-  --version "$ENVOY_GATEWAY_VERSION" -n envoy-gateway-system --create-namespace -f platform/addons/envoy-gateway/values.yaml --wait --timeout 5m
+step "metrics-server (HPA por CPU)"
+helm --kube-context "$CTX" upgrade --install metrics-server metrics-server --repo https://kubernetes-sigs.github.io/metrics-server/ \
+  --version "$METRICS_SERVER_CHART_VERSION" -n kube-system -f platform/addons/metrics-server/values.yaml --wait --timeout 5m
+
+step "CloudNativePG (operador; os clusters Postgres vêm nos charts dos projetos)"
+helm --kube-context "$CTX" upgrade --install cnpg cloudnative-pg --repo https://cloudnative-pg.github.io/charts \
+  --version "$CNPG_CHART_VERSION" -n cnpg-system --create-namespace -f platform/addons/cnpg/values.yaml --wait --timeout 5m
+
+step "Kafka KRaft compartilhado (namespace data)"
+sed 's|${KAFKA_IMAGE}|'"$KAFKA_IMAGE"'|' platform/addons/kafka/kafka.yaml | k apply -f -
+k -n data rollout status statefulset/kafka --timeout=180s
 
 step "CA local, Gateway e redirect HTTP→HTTPS"
 k apply -f platform/addons/edge/ca.yaml

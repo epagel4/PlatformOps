@@ -1,0 +1,54 @@
+# Base comum a todos os ambientes. Overrides por ambiente em environments/<env>/instapay.yaml.
+global:
+  project: instapay
+  imageRegistry: localhost:5001
+  domain: platformops.localhost
+  gateway: { name: platform, namespace: envoy-gateway-system }
+  observabilityNamespace: observability
+  otlpEndpoint: ""          # ligado na Fase 4 (OTel Collector)
+  serviceMonitor: false     # ligado na Fase 4 (Prometheus Operator)
+  egressTo:
+    - { namespace: data, ports: [9092] }   # Kafka compartilhado
+
+localData:
+  postgres: { enabled: true, owner: instapay, databases: [payment, settlement] }
+  valkey:
+    enabled: true
+    image: valkey/valkey:8.1.11-alpine@sha256:2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a
+
+services:
+  payment-service:
+    image: { repository: instapay/payment-service }
+    route: { host: payment }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4 }
+    # docs/capacity.md: ~33 req/s por pod = 230-330m CPU e pico de 325Mi RSS.
+    resources:
+      requests: { cpu: 300m, memory: 384Mi }
+      limits: { cpu: "2", memory: 512Mi }
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://instapay-pg-rw:5432/payment
+      # Esperar o banco no startup em vez de crashar e cair no CrashLoopBackOff. Backoff 1,2,4,8 e depois a cada 10s:
+      # 10 tentativas ~ 75s de espera + até 10s de connect timeout cada = cabe na startupProbe de 180s.
+      SPRING_FLYWAY_CONNECT_RETRIES: 10
+      SPRING_FLYWAY_CONNECT_RETRIES_INTERVAL: 10
+      SPRING_DATA_REDIS_HOST: instapay-valkey
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka.data.svc.cluster.local:9092
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 10
+    secretEnv:
+      SPRING_DATASOURCE_USERNAME: { secret: instapay-pg-app, key: username }
+      SPRING_DATASOURCE_PASSWORD: { secret: instapay-pg-app, key: password }
+
+  settlement-service:
+    image: { repository: instapay/settlement-service }
+    replicas: 1
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://instapay-pg-rw:5432/settlement
+      SPRING_FLYWAY_CONNECT_RETRIES: 10
+      SPRING_FLYWAY_CONNECT_RETRIES_INTERVAL: 10
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka.data.svc.cluster.local:9092
+    secretEnv:
+      SPRING_DATASOURCE_USERNAME: { secret: instapay-pg-app, key: username }
+      SPRING_DATASOURCE_PASSWORD: { secret: instapay-pg-app, key: password }

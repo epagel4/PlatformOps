@@ -1,0 +1,3 @@
+# projeto	serviço	repositório	projeto Gradle
+instapay	payment-service	../instapay	:payment-service:payment-adapters
+instapay	settlement-service	../instapay	:settlement-service:settlement-adapters

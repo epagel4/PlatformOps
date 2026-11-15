@@ -1,0 +1,6 @@
+dependencies:
+- name: spring-boot-lib
+  repository: file://../../spring-boot-lib
+  version: 0.1.0
+digest: sha256:d00e56843d4429b77bc575204dfb570623c6cbb4e0288c688bc130aaadcbf986
+generated: "2026-11-15T16:40:39.371002-03:00"

@@ -1,0 +1,25 @@
+suite: Dados locais (CNPG + Valkey)
+templates: [templates/all.yaml]
+tests:
+  - it: Postgres - primeiro banco no initdb, demais via Database CRD
+    set: { localData.postgres: { enabled: true, owner: demo, databases: [a, b, c] } }
+    asserts:
+      - equal: { path: spec.bootstrap.initdb, value: { database: a, owner: demo } }
+        documentSelector: { path: kind, value: Cluster }
+      - equal: { path: spec, value: { name: b, owner: demo, cluster: { name: demo-pg } } }
+        documentSelector: { path: metadata.name, value: demo-pg-b }
+      - equal: { path: spec, value: { name: c, owner: demo, cluster: { name: demo-pg } } }
+        documentSelector: { path: metadata.name, value: demo-pg-c }
+
+  - it: Valkey sem persistência, non-root e com limits
+    set: { localData.valkey: { enabled: true, image: valkey:x } }
+    documentSelector: { path: "spec.template.spec.containers[0].name", value: valkey }
+    asserts:
+      - isKind: { of: Deployment }
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+      - exists: { path: "spec.template.spec.containers[0].resources.limits.memory" }
+
+  - it: sem localData nada é gerado
+    asserts:
+      - containsDocument: { kind: Cluster, apiVersion: postgresql.cnpg.io/v1 }
+        not: true
