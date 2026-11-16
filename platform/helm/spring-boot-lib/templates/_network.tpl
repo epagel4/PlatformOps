@@ -60,7 +60,14 @@ spec:
   parentRefs: [{ name: {{ $g.gateway.name }}, namespace: {{ $g.gateway.namespace }}, sectionName: https }]
   hostnames: [{{ printf "%s.%s" . $g.domain | quote }}]
   rules:
+    {{- if $.svc.rollout.enabled }}
+    # Pesos geridos pelo Argo Rollouts durante o canary (o Argo CD ignora a diferença: ver ApplicationSet).
+    - backendRefs:
+        - { name: {{ $.name }}, port: 80, weight: 100 }
+        - { name: {{ $.name }}-canary, port: 80, weight: 0 }
+    {{- else }}
     - backendRefs: [{ name: {{ $.name }}, port: 80 }]
+    {{- end }}
 {{- end }}
 {{- end -}}
 
@@ -75,6 +82,9 @@ metadata:
 spec:
   selector:
     matchLabels: {{- include "lib.selectorLabels" . | nindent 6 }}
+    matchExpressions: [{ key: platformops.io/canary, operator: DoesNotExist }]   # o Service canary aponta para os mesmos pods
+  # Hash da revisão (Argo Rollouts) vira label das séries: a análise do canary mede só os pods novos.
+  podTargetLabels: [rollouts-pod-template-hash]
   endpoints:
     - { port: management, path: /actuator/prometheus, interval: 15s }
 {{- end }}

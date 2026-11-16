@@ -1,0 +1,33 @@
+suite: Canary com Argo Rollouts
+templates: [templates/all.yaml]
+tests:
+  - it: rollout.enabled troca Deployment por Rollout com 10/50/100 e análise
+    set: { services.api.rollout.enabled: true, services.api.route.host: api }
+    documentSelector: { path: kind, value: Rollout }
+    asserts:
+      - equal: { path: spec.strategy.canary.stableService, value: api }
+      - equal: { path: spec.strategy.canary.canaryService, value: api-canary }
+      - equal: { path: "spec.strategy.canary.steps[0].setWeight", value: 10 }
+      - equal: { path: "spec.strategy.canary.steps[2].setWeight", value: 50 }
+      - equal: { path: "spec.strategy.canary.steps[4].setWeight", value: 100 }
+      - equal: { path: "spec.strategy.canary.analysis.templates[0]", value: { templateName: canary-health, clusterScope: true } }
+      - equal: { path: "spec.strategy.canary.trafficRouting.plugins[\"argoproj-labs/gatewayAPI\"].httpRoute", value: api }
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+
+  - it: HTTPRoute com backend stable e canary
+    set: { services.api.rollout.enabled: true, services.api.route.host: api }
+    documentSelector: { path: kind, value: HTTPRoute }
+    asserts:
+      - equal: { path: "spec.rules[0].backendRefs", value: [{ name: api, port: 80, weight: 100 }, { name: api-canary, port: 80, weight: 0 }] }
+
+  - it: HPA aponta para o Rollout
+    set: { services.api.rollout.enabled: true, services.api.autoscaling.enabled: true }
+    documentSelector: { path: kind, value: HorizontalPodAutoscaler }
+    asserts:
+      - equal: { path: spec.scaleTargetRef.kind, value: Rollout }
+
+  - it: sem rollout continua Deployment
+    documentSelector: { path: kind, value: Deployment }
+    asserts:
+      - equal: { path: metadata.name, value: api }
+      - equal: { path: apiVersion, value: apps/v1 }

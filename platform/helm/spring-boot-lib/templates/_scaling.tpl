@@ -8,7 +8,11 @@ metadata:
   name: {{ .name }}
   labels: {{- include "lib.labels" . | nindent 4 }}
 spec:
+  {{- if $s.rollout.enabled }}
+  scaleTargetRef: { apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: {{ .name }} }
+  {{- else }}
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ .name }} }
+  {{- end }}
   minReplicas: {{ $s.autoscaling.minReplicas }}
   maxReplicas: {{ $s.autoscaling.maxReplicas }}
   metrics:

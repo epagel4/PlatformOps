@@ -30,6 +30,16 @@ pdb: { enabled: true }
 networkPolicy: { enabled: true, ingressFrom: [], egressTo: [] }
 route: {}
 tmpSizeLimit: 64Mi
+rollout:
+  enabled: false
+  analysisTemplate: canary-health
+  # 10% → 50% → 100%, com pausa para a análise acumular amostras em cada degrau.
+  steps:
+    - setWeight: 10
+    - pause: { duration: 90s }
+    - setWeight: 50
+    - pause: { duration: 90s }
+    - setWeight: 100
 {{- end -}}
 
 {{- define "lib.merge" -}}
