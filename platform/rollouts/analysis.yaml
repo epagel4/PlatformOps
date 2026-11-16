@@ -1,5 +1,6 @@
 # Análise do canary: compara SÓ os pods da revisão nova (label rollouts-pod-template-hash, vindo do ServiceMonitor)
-# contra limites absolutos alinhados aos SLOs (docs/slo.md). Duas medições ruins seguidas = abort + rollback automático.
+# contra limites absolutos alinhados aos SLOs (docs/slo.md). Duas medições ruins = abort + rollback automático;
+# sem tráfego no canary = Inconclusive = pausa (nunca aprova sem amostra).
 apiVersion: argoproj.io/v1alpha1
 kind: ClusterAnalysisTemplate
 metadata: { name: canary-health }
@@ -15,25 +16,28 @@ spec:
       interval: 30s
       count: 8
       failureLimit: 1
-      successCondition: "isNaN(result[0]) || result[0] <= {{args.max-error-rate}}"
+      successCondition: "result[0] >= 0 && result[0] <= {{args.max-error-rate}}"
+      failureCondition: "result[0] > {{args.max-error-rate}}"
       provider:
         prometheus:
           address: http://kps-prometheus.observability.svc:9090
-          # Sem tráfego no canary a divisão é vazia, e "sem dados" contaria como erro e abortaria um deploy sadio
-          # (aconteceu na Fase 7). Vazio vira 0: sem requisição, sem evidência de regressão.
+          # Sem tráfego no canary a divisão é vazia. Vazio vira -1 (sentinela): nem sucesso nem falha = Inconclusive,
+          # e o Rollout PAUSA para um humano decidir (kubectl argo rollouts promote|abort). Na Fase 7, tratar vazio
+          # como 0 aprovou às cegas um canary que não recebeu tráfego; tratar como erro abortava deploy sadio.
           query: |
             (
               (sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",status=~"5.."}[1m])) or vector(0))
               /
               sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))
-            ) or vector(0)
+            ) or vector(-1)
     - name: p99-latency
       interval: 30s
       count: 8
       failureLimit: 1
-      successCondition: "isNaN(result[0]) || result[0] <= {{args.max-p99-seconds}}"
+      successCondition: "result[0] >= 0 && result[0] <= {{args.max-p99-seconds}}"
+      failureCondition: "result[0] > {{args.max-p99-seconds}}"
       provider:
         prometheus:
           address: http://kps-prometheus.observability.svc:9090
           query: |
-            histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))) or vector(0)
+            histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))) or vector(-1)
