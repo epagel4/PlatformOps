@@ -71,21 +71,30 @@ spec:
 {{- end }}
 {{- end -}}
 
+{{/*
+PodMonitor (não ServiceMonitor): com canary, o Argo Rollouts restringe o Service stable aos pods da revisão stable,
+e um ServiceMonitor nunca raspava os pods do canary (a análise ficou Inconclusive na Fase 7). Raspando por pod,
+stable e canary entram; job e service são reescritos com o nome do serviço, então dashboards e SLOs não mudam.
+*/}}
 {{- define "lib.serviceMonitor" -}}
 {{- if .root.Values.global.serviceMonitor }}
 ---
 apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+kind: PodMonitor
 metadata:
   name: {{ .name }}
   labels: {{- include "lib.labels" . | nindent 4 }}
 spec:
   selector:
     matchLabels: {{- include "lib.selectorLabels" . | nindent 6 }}
-    matchExpressions: [{ key: platformops.io/canary, operator: DoesNotExist }]   # o Service canary aponta para os mesmos pods
   # Hash da revisão (Argo Rollouts) vira label das séries: a análise do canary mede só os pods novos.
   podTargetLabels: [rollouts-pod-template-hash]
-  endpoints:
-    - { port: management, path: /actuator/prometheus, interval: 30s }
+  podMetricsEndpoints:
+    - port: management
+      path: /actuator/prometheus
+      interval: 30s
+      relabelings:
+        - { targetLabel: job, replacement: {{ .name }} }
+        - { targetLabel: service, replacement: {{ .name }} }
 {{- end }}
 {{- end -}}

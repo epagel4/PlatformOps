@@ -46,15 +46,17 @@ tests:
           path: spec.egress
           content: { to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: other } } }], ports: [{ port: 5432 }, { port: 6379 }] }
 
-  - it: ServiceMonitor só quando o Prometheus Operator existe (global.serviceMonitor)
+  - it: PodMonitor (raspa stable e canary) só quando o Prometheus Operator existe (global.serviceMonitor)
     set: { global.serviceMonitor: true }
-    documentSelector: { path: kind, value: ServiceMonitor }
+    documentSelector: { path: kind, value: PodMonitor }
     asserts:
-      - equal: { path: "spec.endpoints[0]", value: { port: management, path: /actuator/prometheus, interval: 30s } }
+      - equal: { path: "spec.podMetricsEndpoints[0].port", value: management }
+      - equal: { path: "spec.podMetricsEndpoints[0].relabelings", value: [{ targetLabel: job, replacement: api }, { targetLabel: service, replacement: api }] }
+      - equal: { path: spec.podTargetLabels, value: [rollouts-pod-template-hash] }
 
   - it: ServiceMonitor desligado por padrão
     asserts:
-      - containsDocument: { kind: ServiceMonitor, apiVersion: monitoring.coreos.com/v1 }
+      - containsDocument: { kind: PodMonitor, apiVersion: monitoring.coreos.com/v1 }
         not: true
 
   - it: egress por CIDR para serviço gerenciado fora do cluster
