@@ -13,9 +13,13 @@ spec:
     - { name: max-p99-seconds, value: "0.5" }
   metrics:
     - name: error-rate
+      # A 1ª medição saía no instante em que o pod do canary ficava Ready, antes de 2 raspagens (rate() vazio → -1 →
+      # Inconclusive → pausa). 60 s = 2 scrapes de 30 s. Até 2 inconclusivas toleradas (Prometheus reiniciando).
+      initialDelay: 60s
       interval: 30s
       count: 8
       failureLimit: 1
+      inconclusiveLimit: 2
       successCondition: "result[0] >= 0 && result[0] <= {{args.max-error-rate}}"
       failureCondition: "result[0] > {{args.max-error-rate}}"
       provider:
@@ -31,9 +35,11 @@ spec:
               sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))
             ) or vector(-1)
     - name: p99-latency
+      initialDelay: 60s
       interval: 30s
       count: 8
       failureLimit: 1
+      inconclusiveLimit: 2
       successCondition: "result[0] >= 0 && result[0] <= {{args.max-p99-seconds}}"
       failureCondition: "result[0] > {{args.max-p99-seconds}}"
       provider:

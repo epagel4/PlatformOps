@@ -12,7 +12,16 @@ prometheusOperator:
 
 prometheus:
   prometheusSpec:
-    scrapeInterval: 15s
+    # Liveness tolerante: com IO lento no kind, a padrão (3 s) matava o Prometheus e o replay do WAL deixava a análise
+    # do canary sem dados por minutos (Fase 7). O operator faz merge do container pelo nome.
+    containers:
+      - name: prometheus
+        livenessProbe:
+          httpGet: { path: /-/healthy, port: http-web }
+          timeoutSeconds: 10
+          periodSeconds: 15
+          failureThreshold: 20
+    scrapeInterval: 30s   # metade das séries por minuto; os SLOs usam janelas >= 5m
     retention: 2d
     retentionSize: 4GB
     # Exemplars levam o trace_id do Micrometer até o Grafana (p99 → trace).
