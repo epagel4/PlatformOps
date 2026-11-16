@@ -47,9 +47,11 @@ spec:
         consumerGroup: {{ required (printf "services.%s.keda.kafka.consumerGroup" .name) $k.consumerGroup | quote }}
         topic: {{ required (printf "services.%s.keda.kafka.topic" .name) $k.topic | quote }}
         lagThreshold: {{ $k.lagThreshold | quote }}
+    {{- if $s.keda.cpuTrigger }}
     - type: cpu
       metricType: Utilization
       metadata: { value: {{ $s.autoscaling.targetCPUUtilization | quote }} }
+    {{- end }}
 {{- end }}
 {{- end -}}
 

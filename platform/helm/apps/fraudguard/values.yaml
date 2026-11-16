@@ -54,6 +54,8 @@ services:
       enabled: true
       minReplicas: 1
       maxReplicas: 3
+      # Medido: o Kafka Streams ocioso usa ~70m (70% do request) e o trigger de CPU mantinha 3 réplicas sem tráfego.
+      cpuTrigger: false
       kafka:
         bootstrapServers: kafka.data.svc.cluster.local:9092
         consumerGroup: fraudguard-stream

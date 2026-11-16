@@ -25,6 +25,7 @@ keda:
   enabled: false
   minReplicas: 1
   maxReplicas: 4
+  cpuTrigger: true   # desligue em consumidores cujo idle já é alto relativo ao request (ex.: Kafka Streams)
   kafka: { bootstrapServers: "", consumerGroup: "", topic: "", lagThreshold: "100" }
 pdb: { enabled: true }
 networkPolicy: { enabled: true, ingressFrom: [], egressTo: [] }

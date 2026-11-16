@@ -47,3 +47,11 @@ tests:
     asserts:
       - equal: { path: spec.maxUnavailable, value: 1 }
       - notExists: { path: spec.minAvailable }
+
+  - it: KEDA com cpuTrigger false escala só por lag
+    set:
+      services.api.keda: { enabled: true, cpuTrigger: false, kafka: { bootstrapServers: "kafka:9092", consumerGroup: g, topic: t } }
+    documentSelector: { path: kind, value: ScaledObject }
+    asserts:
+      - lengthEqual: { path: spec.triggers, count: 1 }
+      - equal: { path: "spec.triggers[0].type", value: kafka }
