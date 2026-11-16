@@ -36,9 +36,11 @@ spec:
             - "../../../../{{ .path.path }}/values.yaml"
             - "../../../../{{ .path.path }}/images.yaml"
       destination: { server: https://kubernetes.default.svc, namespace: "{{ .path.basename }}" }
-      # Durante o canary o Argo Rollouts muda os pesos do HTTPRoute; o self-heal não pode desfazer isso.
+      # O Argo Rollouts muda os pesos do HTTPRoute e põe o hash da revisão no seletor dos Services stable/canary;
+      # o self-heal não pode desfazer isso (ADR-0007).
       ignoreDifferences:
         - { group: gateway.networking.k8s.io, kind: HTTPRoute, jqPathExpressions: [".spec.rules[].backendRefs[].weight"] }
+        - { group: "", kind: Service, managedFieldsManagers: [rollouts-controller] }
       syncPolicy:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
