@@ -1,4 +1,4 @@
-# Cadeia de suprimentos: imagem nossa só entra assinada e com SBOM (SPDX) atestado pela mesma identidade.
+# Cadeia de suprimentos: imagem nossa só entra assinada pela identidade esperada (SBOM atestado: ver abaixo).
 # Local: chave Cosign da máquina (ConfigMap kyverno/cosign-public-key, criado pelo make up; a privada fica em .certs/).
 # CI/GHCR: keyless, identidade OIDC do workflow images.yml deste repositório no GitHub Actions.
 apiVersion: policies.kyverno.io/v1
@@ -26,14 +26,12 @@ spec:
       cosign:
         key: { expression: 'variables.keys.data["cosign.pub"]' }
         ctlog: { insecureIgnoreTlog: true, insecureIgnoreSCT: true }   # assinatura offline: sem Rekor público
-  attestations:
-    - name: sbom
-      intoto: { type: https://spdx.dev/Document }
+  # SBOM: a atestação existe (sign.sh) e é verificada no build antes de o digest entrar no Git. No admission ficou só a
+  # assinatura: o verificador de atestações do IVPOL 1.20 recusa atestação cosign offline ("cosign bundle verification
+  # failed") tanto no formato novo quanto no legado .att (testado na Fase 6, ADR-0006). Reavaliar a cada upgrade do Kyverno.
   validations:
     - expression: "images.containers.map(i, verifyImageSignatures(i, [attestors.machine])).all(n, n > 0)"
       message: imagem sem assinatura Cosign válida da chave da plataforma
-    - expression: "images.containers.map(i, verifyAttestationSignatures(i, attestations.sbom, [attestors.machine])).all(n, n > 0)"
-      message: imagem sem SBOM SPDX atestado pela chave da plataforma
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
