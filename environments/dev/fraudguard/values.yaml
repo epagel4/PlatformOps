@@ -1,2 +1,5 @@
 # dev (kind): defaults do chart.
-{}
+global:
+  # Só em dev (kind no laptop): JIT só C1 corta a CPU de startup de 7 JVMs subindo juntas; o pico de throughput cai,
+  # por isso calibração e SLO de referência são medidos sem esta flag (docs/capacity.md).
+  extraJavaOpts: "-XX:TieredStopAtLevel=1"

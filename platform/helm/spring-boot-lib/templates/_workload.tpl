@@ -41,7 +41,8 @@ spec:
 httpGet: { path: {{ .path }}, port: management }
 periodSeconds: {{ .cfg.periodSeconds }}
 failureThreshold: {{ .cfg.failureThreshold }}
-timeoutSeconds: 2
+# 5 s: com o nó saturado (startup simultâneo de várias JVMs) 2 s gerava restarts em cascata (medido na Fase 6).
+timeoutSeconds: 5
 {{- end -}}
 
 {{- define "lib.deployment" -}}
@@ -113,7 +114,7 @@ spec:
             - { name: http, containerPort: {{ $s.port }} }
             - { name: management, containerPort: {{ $s.managementPort }} }
           env:
-            - { name: JAVA_TOOL_OPTIONS, value: {{ $s.javaOpts | quote }} }
+            - { name: JAVA_TOOL_OPTIONS, value: {{ trim (printf "%s %s" $s.javaOpts ($g.extraJavaOpts | default "")) | quote }} }
             - { name: SERVER_PORT, value: {{ $s.port | quote }} }
             # Actuator em porta separada: probes e métricas nunca passam pelo Gateway.
             - { name: MANAGEMENT_SERVER_PORT, value: {{ $s.managementPort | quote }} }

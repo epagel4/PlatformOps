@@ -1,4 +1,8 @@
 # dev (kind). Digests de imagem em images.yaml, ao lado (escrito pelo make images / CI; promovido por PR).
+global:
+  # Só em dev (kind no laptop): JIT só C1 corta a CPU de startup de 7 JVMs subindo juntas; o pico de throughput cai,
+  # por isso calibração e SLO de referência são medidos sem esta flag (docs/capacity.md).
+  extraJavaOpts: "-XX:TieredStopAtLevel=1"
 services:
   payment-service:
-    autoscaling: { minReplicas: 2, maxReplicas: 3 }
+    autoscaling: { minReplicas: 1, maxReplicas: 3 }   # 1 stable + canary cabe no laptop
