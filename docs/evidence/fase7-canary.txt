@@ -1,78 +1,48 @@
 ==> build + assinatura da release ruim (a cadeia de suprimentos não sabe que ela é ruim)
-    assinatura e SBOM já presentes
+
+Report Summary
+
+┌────────┬──────┬─────────────────┐
+│ Target │ Type │ Vulnerabilities │
+├────────┼──────┼─────────────────┤
+│ Java   │ jar  │        0        │
+└────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+    SBOM 154 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
 ==> carga constante (30 transferências/s) durante a demo
 ==> commit da release ruim em environments/dev (o Argo CD sincroniza em até 60 s)
 ==> esperando o Argo CD aplicar o commit no Rollout
 t=0s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=6s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=13s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=19s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=25s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=31s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=39s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=48s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=55s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=63s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=70s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=76s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=84s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
-t=93s phase=Progressing pesos: payment-service=90 payment-service-canary=10 
-t=107s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=119s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=128s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=137s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=144s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=151s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=159s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=167s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=182s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=193s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=260s phase=Paused pesos: payment-service=90 payment-service-canary=10 
-t=274s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=286s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=298s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=308s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=316s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=325s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=331s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=338s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=345s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=352s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=360s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=368s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=375s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=382s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=389s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=395s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=407s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=414s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=422s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=433s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=443s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=454s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=461s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=468s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=476s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=484s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=493s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=525s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=532s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=539s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=547s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=554s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=560s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=567s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=573s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=581s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=587s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-t=599s phase=Paused pesos: payment-service=50 payment-service-canary=50 
-==> resultado: 
-NAME                           STATUS         AGE
-payment-service-668fffb665-7   Inconclusive   9m3s
+t=5s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=10s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=16s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=21s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=26s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=32s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=37s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=42s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=48s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=53s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=58s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=64s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=69s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=74s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=80s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=85s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=90s phase=Paused pesos: payment-service=90 payment-service-canary=10 
+t=96s phase=Degraded pesos: payment-service=100 payment-service-canary=0 
+==> resultado: ABORT automático em t=96s
+NAME                           STATUS   AGE
+payment-service-668fffb665-2   Failed   2m2s
 ==> git revert: o Git volta a descrever a versão que de fato está rodando (stable sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7)
-4212e7a Revert "dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)"
-6dd3538 dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)
+3a249f1 Revert "dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)"
+ef22045 dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)
     http_req_failed
-    http_req_failed................: 64.66% 8664 out of 13398
-time="2026-11-16T03:09:27-03:00" level=error msg="thresholds on metrics 'http_req_failed' have been crossed"
-exit=1
+    http_req_failed................: 0.59%  59 out of 9891
+exit=0
+AnalysisRun payment-service-668fffb665-2 Failed - Metric "error-rate" assessed Failed due to failed (2) > failureLimit (1)
+  p99-latency Failed [('Failed', '[0.7864843025105213]'), ('Failed', '[0.7044513307642858]')]
+  error-rate Failed [('Failed', '[0.21161017764166445]'), ('Failed', '[0.24719101123595505]')]

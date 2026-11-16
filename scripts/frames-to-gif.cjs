@@ -21,7 +21,7 @@ const color = (s) => esc(s)
     await page.setContent(`<body style="margin:0;background:#1e1e2e;color:#cdd6f4;font:13px/1.35 Menlo,monospace">
       <div style="padding:10px 14px;background:#313244;color:#a6adc8">PlatformOps · canary do payment-service · Argo Rollouts + Gateway API · rollback automático</div>
       <pre style="margin:0;padding:12px 14px;white-space:pre-wrap">${color(txt)}</pre></body>`);
-    const png = PNG.sync.read(await page.screenshot({ type: 'png' }));
+    const png = PNG.sync.read(Buffer.from(await page.screenshot({ type: 'png' })));
     const palette = quantize(png.data, 256);
     gif.writeFrame(applyPalette(png.data, palette), W, H, { palette, delay: 700 });
   }
