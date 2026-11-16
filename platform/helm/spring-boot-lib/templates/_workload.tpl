@@ -20,6 +20,21 @@ spec:
   ports:
     - { name: http, port: 80, targetPort: http }
     - { name: management, port: {{ .svc.managementPort }}, targetPort: management }
+{{- if .svc.rollout.enabled }}
+---
+# O Rollouts aponta este Service só para os pods da revisão nova; o HTTPRoute divide o tráfego entre os dois.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}-canary
+  labels: {{- include "lib.labels" . | nindent 4 }}
+    platformops.io/canary: "true"
+spec:
+  selector: {{- include "lib.selectorLabels" . | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }
+    - { name: management, port: {{ .svc.managementPort }}, targetPort: management }
+{{- end }}
 {{- end -}}
 
 {{- define "lib.probe" -}}
@@ -33,8 +48,13 @@ timeoutSeconds: 2
 {{- $s := .svc -}}
 {{- $g := .root.Values.global -}}
 ---
+{{- if $s.rollout.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+{{- else }}
 apiVersion: apps/v1
 kind: Deployment
+{{- end }}
 metadata:
   name: {{ .name }}
   labels: {{- include "lib.labels" . | nindent 4 }}
@@ -43,6 +63,27 @@ spec:
   replicas: {{ $s.replicas }}
   {{- end }}
   revisionHistoryLimit: 3
+  {{- if $s.rollout.enabled }}
+  # Canary por peso no HTTPRoute (plugin Gateway API) com análise em background a partir do 1º passo:
+  # erro ou p99 fora do limite = abort e volta 100% para a stable, sem humano.
+  strategy:
+    canary:
+      stableService: {{ .name }}
+      canaryService: {{ .name }}-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoute: {{ .name }}
+            namespace: {{ .root.Release.Namespace }}
+      analysis:
+        templates: [{ templateName: {{ $s.rollout.analysisTemplate }}, clusterScope: true }]
+        startingStep: 1
+        args:
+          - { name: namespace, value: {{ .root.Release.Namespace }} }
+          - { name: service, value: {{ .name }} }
+          - { name: canary-hash, valueFrom: { podTemplateHashValue: Latest } }
+      steps: {{- toYaml $s.rollout.steps | nindent 8 }}
+  {{- end }}
   selector:
     matchLabels: {{- include "lib.selectorLabels" . | nindent 6 }}
   template:
@@ -86,6 +127,8 @@ spec:
             - { name: MANAGEMENT_TRACING_ENABLED, value: "false" }
             {{- end }}
             {{- range $k, $v := $s.env }}
+            {{- /* YAML numérico vira float64 no Helm: 67108864 sairia "6.7108864e+07" e o Spring não converte. */}}
+            {{- if and (kindIs "float64" $v) (eq (floor $v) $v) }}{{ $v = int64 $v }}{{ end }}
             - { name: {{ $k }}, value: {{ $v | toString | quote }} }
             {{- end }}
             {{- range $k, $ref := $s.secretEnv }}
