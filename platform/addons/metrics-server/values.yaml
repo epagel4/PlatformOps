@@ -1,2 +1,4 @@
-args: [--kubelet-insecure-tls]  # kind: kubelet usa certificado autoassinado. Em EKS, remover.
-resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+# kind: kubelet usa certificado autoassinado (--kubelet-insecure-tls; em EKS, remover).
+# Timeout e resolução de 30 s: com o laptop cheio, /metrics/resource do kubelet passava de 10 s e o HPA ficava sem métrica (Fase 6).
+args: [--kubelet-insecure-tls, --kubelet-request-timeout=30s, --metric-resolution=30s]
+resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
