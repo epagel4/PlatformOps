@@ -30,3 +30,10 @@ A plataforma precisa de deploy declarativo, auditável e reversível para 15 ser
 - O Argo precisa de um Git acessível pelo cluster. Veja a Q4 em `docs/architecture.md`.
 - Rollback de configuração = `git revert`. Rollback de versão em canary = Argo Rollouts, sem commit. Essa assimetria é intencional e fica documentada no runbook.
 - Drift manual no cluster é revertido pelo self-heal. Uma mudança emergencial também precisa passar pelo Git.
+
+## Adendo da implementação (Fases 5–7)
+
+- **Duas camadas.** Os operadores (Envoy Gateway, cert-manager, CNPG, ESO, KEDA, kube-prometheus-stack, Loki, Tempo, OTel, Rollouts, Kyverno e o próprio Argo) são instalados pelo `scripts/up.sh` com Helm e versões pinadas. O Argo gerencia tudo que é configuração da plataforma (stores de segredo, políticas, dashboards, SLOs, análise de canary) e os apps. Motivo: o bootstrap precisa dos CRDs e webhooks prontos em ordem determinística, e o laptop não comporta o repo-server renderizando o kube-prometheus-stack a cada reconciliação.
+- **A fonte Git no kind é o próprio clone** (`file:///platformops`, montado nos nós). A criação do repositório no GitHub não foi autorizada nesta sessão (docs/gitops.md).
+- **RollingSync (progressive sync) foi testado e removido.** Ele desliga o auto-sync dos Applications gerados, e um commit no Git parou de implantar. Isso foi descoberto quando a release ruim da demo de canary simplesmente não chegou ao cluster.
+- **`ignoreDifferences` para os campos que o Argo Rollouts controla**: os pesos do HTTPRoute e o seletor dos Services stable/canary.
