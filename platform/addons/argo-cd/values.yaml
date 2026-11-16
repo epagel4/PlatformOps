@@ -6,7 +6,8 @@ configs:
   params:
     server.insecure: true                  # HTTP atrás do Envoy Gateway (TLS na borda)
     controller.diff.server.side: "true"
-    applicationsetcontroller.enable.progressive.syncs: true   # RollingSync do ApplicationSet apps    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
+    applicationsetcontroller.enable.progressive.syncs: true
+    controller.repo.server.timeout.seconds: "180"   # render do Helm sob CPU disputada passava de 60 s (Fase 6)   # RollingSync do ApplicationSet apps    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
   cm:
     url: https://argocd.platformops.localhost
     timeout.reconciliation: 60s
