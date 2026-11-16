@@ -33,3 +33,18 @@ Todo alerta carrega dois links:
 ## Evidência: k6 queimando o orçamento
 
 `scripts/demo-burn.sh` roda `loadtest/k6/slo-burn.js` e acompanha os burn rates e os alertas. A carga sobe de 50/s, dentro da capacidade, até 220/s, cerca de 2× a capacidade de 3 pods medida em `docs/capacity.md`. A saída da execução está na seção "Execução" abaixo.
+
+## Execução (2026-11-16, `docs/evidence/fase8-burn.txt`)
+
+| t | burn de latência 5m / 1h | Alertas no Alertmanager |
+|---|---|---|
+| 0–122 s (50/s, dentro da capacidade) | 3,6–4,5× / 2,3–3,2× | só warnings residuais da demo de canary anterior |
+| **153 s** (rampa passa de ~100/s) | **13,3× / 8,8×** | **`PaymentServiceLatencyBudgetBurn` critical (page)**: par 30m/6h > 6× |
+| 245 s | 63,9× / 45,4× | page continua |
+| 397–489 s (220/s sustentado) | 100× / 55–58× | page continua: 100% das requisições acima de 300 ms |
+
+k6: 38.802 requisições a 75/s efetivos (o servidor saturou abaixo dos 220/s pedidos), p99 de 9,2 s.
+
+O alerta chegou ao Alertmanager com `severity=critical`, `sloth_severity=page`, `runbook_url=docs/runbooks/slo-payment-service.md` e o link do dashboard RED. O runbook manda olhar o dashboard USE: CPU no limit e HPA no máximo (3 pods), ou seja, saturação. A mitigação documentada é aumentar `maxReplicas` por PR.
+
+Leitura: o burn de 100× significa que, nesse ritmo, o orçamento de 30 dias acaba em ~7 horas. O par 1h/5m (14,4×) também passou do limite a partir de t=184 s.

@@ -1,0 +1,30 @@
+t=   0s  burn latência 5m=3.8x 1h=3.2x  alertas: PaymentServiceAvailabilityBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t=  30s  burn latência 5m=4.3x 1h=3.2x  alertas: PaymentServiceAvailabilityBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t=  61s  burn latência 5m=4.5x 1h=3.0x  alertas: PaymentServiceAvailabilityBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t=  92s  burn latência 5m=4.3x 1h=2.7x  alertas: PaymentServiceAvailabilityBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 122s  burn latência 5m=3.6x 1h=2.3x  alertas: PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 153s  burn latência 5m=13.3x 1h=8.8x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 184s  burn latência 5m=35.2x 1h=23.9x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 214s  burn latência 5m=44.7x 1h=34.0x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 245s  burn latência 5m=63.9x 1h=45.4x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 275s  burn latência 5m=65.9x 1h=47.8x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 306s  burn latência 5m=66.6x 1h=46.6x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 336s  burn latência 5m=74.2x 1h=50.7x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 367s  burn latência 5m=84.9x 1h=55.1x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 397s  burn latência 5m=100.0x 1h=54.8x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 428s  burn latência 5m=100.0x 1h=54.8x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 459s  burn latência 5m=100.0x 1h=54.8x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+t= 489s  burn latência 5m=100.0x 1h=57.6x  alertas: PaymentServiceLatencyBudgetBurn(critical) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+    checks_total.......: 38800  75.477295/s
+    checks_succeeded...: 99.96% 38787 out of 38800
+    checks_failed......: 0.03%  13 out of 38800
+    http_req_duration..............: med=4.14s p(95)=7.84s p(99)=9.16s max=10s  
+    http_reqs......................: 38802  75.481185/s
+ALERTA DISPAROU em t=0s: PaymentServiceAvailabilityBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md | PaymentServiceLatencyBudgetBurn(warning) runbook=docs/runbooks/slo-payment-service.md
+exit=0
+
+# Nota (2026-11-16): a linha "ALERTA DISPAROU em t=0s" acima pegou warnings residuais da demo de canary rodada antes.
+# O alerta page (critical) PaymentServiceLatencyBudgetBurn disparou em t=153s (burn 5m=13,3x / 1h=8,8x → par 30m/6h > 6x)
+# e seguiu ativo até o fim (burn 5m chegou a 100x). O script foi corrigido para reportar o primeiro critical.
+critical page docs/runbooks/slo-payment-service.md payment-service: orçamento de latência (<300 ms) queimando rápido 2026-11-16T07:01:03
+warning ticket docs/runbooks/slo-payment-service.md payment-service: orçamento de latência (<300 ms) queimando rápido 2026-11-16T06:57:03
