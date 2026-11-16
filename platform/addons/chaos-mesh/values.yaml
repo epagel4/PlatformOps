@@ -1,0 +1,11 @@
+# Chaos Mesh mínimo: controller + daemon por nó (containerd do kind). Sem dashboard; experimentos versionados em platform/chaos.
+controllerManager:
+  replicaCount: 1
+  leaderElection: { enabled: false }
+  resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 500m, memory: 128Mi } }
+dashboard: { create: false }
+dnsServer: { create: false }

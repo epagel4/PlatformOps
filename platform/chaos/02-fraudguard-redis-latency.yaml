@@ -1,0 +1,20 @@
+# Experimento 2: Valkey lento para o decision-service (FraudGuard).
+# Hipótese: o breaker (timeout 5 ms) abre, a lista de bloqueio é servida do cache local (Caffeine) e as decisões
+# continuam abaixo de 50 ms (SLO de latência), marcadas como degradadas; nenhum 5xx.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: fraudguard-redis-latency, namespace: fraudguard }
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [fraudguard]
+    labelSelectors: { app.kubernetes.io/name: decision-service }
+  direction: to
+  target:
+    mode: all
+    selector:
+      namespaces: [fraudguard]
+      labelSelectors: { app.kubernetes.io/name: fraudguard-valkey }
+  delay: { latency: 200ms, jitter: 50ms, correlation: "50" }
+  duration: 3m

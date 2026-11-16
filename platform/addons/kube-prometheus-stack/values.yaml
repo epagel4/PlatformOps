@@ -47,7 +47,8 @@ grafana:
     periodSeconds: 20
     failureThreshold: 6
   admin: { existingSecret: grafana-admin, userKey: admin-user, passwordKey: admin-password }
-  resources: { requests: { cpu: 20m, memory: 160Mi }, limits: { memory: 384Mi } }
+  # Limite de CPU: o índice de busca do Grafana 13 (unified storage/bleve) chegou a ~4 cores contínuos (Fase 6).
+  resources: { requests: { cpu: 20m, memory: 160Mi }, limits: { cpu: 500m, memory: 512Mi } }
   grafana.ini:
     server: { root_url: https://grafana.platformops.localhost }
     analytics: { reporting_enabled: false, check_for_updates: false }

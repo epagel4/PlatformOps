@@ -1,0 +1,13 @@
+# Experimento 1: perda de um pod do payment-service sob carga.
+# Hipótese: com HPA mínimo de 1 réplica (perfil do laptop), matar o pod derruba as transferências até o
+# substituto ficar Ready (~startup da JVM); com 2 réplicas + PDB, o erro fica < 1% e o SLO não sente.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: { name: payment-pod-kill, namespace: instapay }
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [instapay]
+    labelSelectors: { app.kubernetes.io/name: payment-service }
+  gracePeriod: 0   # SIGKILL: sem preStop nem graceful shutdown (pior caso: OOM, falha de nó)

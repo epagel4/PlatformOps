@@ -1,0 +1,14 @@
+# Experimento 3 (game day): Kafka compartilhado fora por 3 minutos.
+# Hipóteses: (a) FraudGuard continua decidindo (eventos vão para o spool em disco e são reenviados);
+# (b) InstaPay: transferência interna não depende do Kafka; a interbancária fica pendente e conclui
+#     depois que o broker volta; (c) nenhum alerta page dispara para disponibilidade.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: { name: kafka-outage, namespace: data }
+spec:
+  action: pod-failure
+  mode: all
+  selector:
+    namespaces: [data]
+    labelSelectors: { app.kubernetes.io/name: kafka }
+  duration: 3m
