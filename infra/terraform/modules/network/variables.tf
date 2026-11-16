@@ -30,7 +30,7 @@ variable "single_nat_gateway" {
 
 variable "flow_logs_retention_days" {
   type    = number
-  default = 90
+  default = 365
 }
 
 variable "tags" {

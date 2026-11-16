@@ -43,7 +43,7 @@ variable "admin_role_arns" {
 }
 variable "log_retention_days" {
   type    = number
-  default = 90
+  default = 365
 }
 variable "tags" {
   type    = map(string)

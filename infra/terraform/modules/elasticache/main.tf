@@ -1,8 +1,17 @@
+data "aws_caller_identity" "this" {}
+
 # Valkey gerenciado: substitui o Valkey do kind. Os projetos usam como cache (a fonte da verdade é o Postgres).
 resource "aws_kms_key" "this" {
   description         = "${var.name}: ElastiCache at rest"
   enable_key_rotation = true
-  tags                = var.tags
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdmin", Effect = "Allow", Action = "kms:*", Resource = "*"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.this.account_id}:root" }
+    }]
+  })
+  tags = var.tags
 }
 
 resource "aws_elasticache_subnet_group" "this" {

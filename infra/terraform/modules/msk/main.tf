@@ -1,9 +1,22 @@
+data "aws_caller_identity" "this" {}
+data "aws_region" "this" {}
+
 # Kafka gerenciado: substitui o broker KRaft do kind. Compartilhado (InstaPay e FraudGuard), com autorização por IAM
 # por tópico/grupo (módulo iam), em vez de um usuário comum: um projeto não lê os tópicos do outro.
 resource "aws_kms_key" "this" {
   description         = "${var.name}: MSK at rest"
   enable_key_rotation = true
-  tags                = var.tags
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Sid = "AccountAdmin", Effect = "Allow", Action = "kms:*", Resource = "*", Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.this.account_id}:root" } },
+      {
+        Sid    = "BrokerLogs", Effect = "Allow", Principal = { Service = "logs.${data.aws_region.this.region}.amazonaws.com" }, Resource = "*"
+        Action = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+      },
+    ]
+  })
+  tags = var.tags
 }
 
 resource "aws_security_group" "this" {
@@ -27,6 +40,7 @@ resource "aws_vpc_security_group_ingress_rule" "iam_tls" {
 resource "aws_cloudwatch_log_group" "broker" {
   name              = "/msk/${var.name}"
   retention_in_days = var.log_retention_days
+  kms_key_id        = aws_kms_key.this.arn
   tags              = var.tags
 }
 

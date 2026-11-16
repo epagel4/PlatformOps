@@ -1,0 +1,12 @@
+# Exceções do checkov. Cada uma tem justificativa; o resto falha o CI.
+skip-check:
+  # Multi-AZ e deletion protection: true por default nos módulos (e testado); desligados só em staging, por custo.
+  - CKV_AWS_157
+  - CKV_AWS_293
+  # S3 (state e anexos): replicação cross-region e access logs ficam para quando houver DR multi-região;
+  # auditoria de acesso vem do CloudTrail (data events). Notificações de evento: nenhum consumidor.
+  - CKV_AWS_144
+  - CKV_AWS_18
+  - CKV2_AWS_62
+  # Token de AUTH do ElastiCache: rotação exige troca coordenada nos clientes (dois tokens); processo manual no runbook.
+  - CKV2_AWS_57

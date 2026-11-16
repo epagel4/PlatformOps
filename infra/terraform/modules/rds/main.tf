@@ -1,8 +1,17 @@
+data "aws_caller_identity" "this" {}
+
 # Postgres gerenciado: substitui o CloudNativePG do kind. Um por projeto (mesmo isolamento do local).
 resource "aws_kms_key" "this" {
   description         = "${var.name}: storage, snapshots e senha master do RDS"
   enable_key_rotation = true
-  tags                = var.tags
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdmin", Effect = "Allow", Action = "kms:*", Resource = "*"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.this.account_id}:root" }
+    }]
+  })
+  tags = var.tags
 }
 
 resource "aws_db_subnet_group" "this" {

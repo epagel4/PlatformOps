@@ -14,9 +14,18 @@ variable "bucket" {
   default = "platformops-tfstate"
 }
 
+data "aws_caller_identity" "this" {}
+
 resource "aws_kms_key" "state" {
   description         = "Terraform state da PlatformOps"
   enable_key_rotation = true
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdmin", Effect = "Allow", Action = "kms:*", Resource = "*"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.this.account_id}:root" }
+    }]
+  })
 }
 
 resource "aws_s3_bucket" "state" {

@@ -1,15 +1,14 @@
-# Kyverno enxuto: só admission + background; relatórios ligados (PolicyReports), cleanup desligado.
+# Kyverno enxuto: só o admission controller. Relatórios e background desligados no kind: o reports-controller
+# custava ~0,4 CPU contínuo com o laptop já saturado (medido na Fase 6). O enforcement é todo no admission;
+# o CI (scripts/render-check.sh) cobre o que o background scan pegaria. Em EKS, ligar os dois.
 admissionController:
   replicas: 1
   container:
     resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
     # O registry local (kind-registry:5000) é HTTP: o Kyverno precisa buscar as assinaturas nele.
     extraArgs: { allowInsecureRegistry: true }
-backgroundController:
-  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
-reportsController:
-  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
-  extraArgs: { allowInsecureRegistry: true }
+backgroundController: { enabled: false }
+reportsController: { enabled: false }
 cleanupController: { enabled: false }
 features:
   policyExceptions: { enabled: false }

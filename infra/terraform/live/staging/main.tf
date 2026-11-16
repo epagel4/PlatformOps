@@ -78,6 +78,17 @@ resource "aws_s3_bucket_versioning" "attachments" {
   versioning_configuration { status = "Enabled" }
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "attachments" {
+  bucket = aws_s3_bucket.attachments.id
+  rule {
+    id     = "versoes-antigas-e-uploads-incompletos"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration { noncurrent_days = 30 }
+    abort_incomplete_multipart_upload { days_after_initiation = 1 }
+  }
+}
+
 module "iam" {
   source                 = "../../modules/iam"
   name                   = local.name

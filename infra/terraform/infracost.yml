@@ -1,0 +1,4 @@
+version: 0.1
+projects:
+  - { path: live/staging, name: staging }
+  - { path: live/prod, name: prod }

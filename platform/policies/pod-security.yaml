@@ -8,7 +8,7 @@ metadata:
     policies.kyverno.io/title: Requests e limits obrigatórios
 spec:
   validationActions: [Deny]
-  evaluation: { background: { enabled: true } }
+  evaluation: { background: { enabled: false } }   # sem reports-controller no kind; ver addons/kyverno
   autogen: { podControllers: { controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs] } }
   matchConstraints:
     resourceRules:
@@ -38,7 +38,7 @@ metadata:
     policies.kyverno.io/title: Containers non-root e sem escalada de privilégio
 spec:
   validationActions: [Deny]
-  evaluation: { background: { enabled: true } }
+  evaluation: { background: { enabled: false } }   # sem reports-controller no kind; ver addons/kyverno
   autogen: { podControllers: { controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs] } }
   matchConstraints:
     resourceRules:
@@ -70,7 +70,7 @@ metadata:
     policies.kyverno.io/title: Só registries conhecidos e sempre por digest
 spec:
   validationActions: [Deny]
-  evaluation: { background: { enabled: true } }
+  evaluation: { background: { enabled: false } }   # sem reports-controller no kind; ver addons/kyverno
   autogen: { podControllers: { controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs] } }
   matchConstraints:
     resourceRules:

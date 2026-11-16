@@ -1,0 +1,66 @@
+# Terraform sem conta AWS (Q2): fmt, validate, tflint, terraform test (mock_provider: módulos + composição de prod),
+# checkov e Infracost no PR. O plan contra LocalStack só roda se existir LOCALSTACK_AUTH_TOKEN (exigido desde 2026.03).
+name: terraform
+on:
+  pull_request: { paths: ["infra/terraform/**", ".github/workflows/terraform.yml"] }
+  push: { branches: [main], paths: ["infra/terraform/**"] }
+permissions: { contents: read, pull-requests: write }
+defaults: { run: { working-directory: infra/terraform } }
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/tools.sh --no-docker
+        working-directory: .
+      - name: fmt
+        run: ../../.bin/terraform fmt -recursive -check -diff
+      - name: validate + terraform test (cada módulo e a composição de prod)
+        run: |
+          for d in modules/*/ live/staging/ live/prod/ bootstrap/; do
+            echo "::group::$d"
+            (cd "$d" && ../../../../.bin/terraform init -backend=false -input=false >/dev/null 2>&1 || ../../../.bin/terraform init -backend=false -input=false >/dev/null)
+            (cd "$d" && $(git rev-parse --show-toplevel)/.bin/terraform validate)
+            if [ -d "$d/tests" ]; then (cd "$d" && $(git rev-parse --show-toplevel)/.bin/terraform test); fi
+            echo "::endgroup::"
+          done
+      - name: tflint (ruleset AWS)
+        run: ../../.bin/tflint --init && ../../.bin/tflint --recursive --format compact
+      - name: checkov
+        run: |
+          source ../../platform/versions.env
+          docker run --rm -v "$PWD:/tf" -w /tf "$CHECKOV_IMAGE" -d . --framework terraform --quiet --compact \
+            --skip-path '.*/tests/.*' --config-file .checkov.yaml
+
+  cost:
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'pull_request' }}
+    env: { INFRACOST_API_KEY: "${{ secrets.INFRACOST_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/tools.sh --no-docker
+        working-directory: .
+      - name: infracost (staging e prod) comentado no PR
+        if: ${{ env.INFRACOST_API_KEY != '' }}
+        run: |
+          ../../.bin/infracost breakdown --config-file infracost.yml --format json --out-file /tmp/infracost.json
+          ../../.bin/infracost comment github --path /tmp/infracost.json --repo "$GITHUB_REPOSITORY" \
+            --pull-request "${{ github.event.pull_request.number }}" --github-token "${{ github.token }}" --behavior update
+      - if: ${{ env.INFRACOST_API_KEY == '' }}
+        run: echo "::notice::INFRACOST_API_KEY ausente; custo estimado manualmente em docs/cost.md"
+
+  localstack-plan:
+    runs-on: ubuntu-24.04
+    env: { LOCALSTACK_AUTH_TOKEN: "${{ secrets.LOCALSTACK_AUTH_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ env.LOCALSTACK_AUTH_TOKEN != '' }}
+      - name: plan de prod contra LocalStack
+        if: ${{ env.LOCALSTACK_AUTH_TOKEN != '' }}
+        run: |
+          docker run -d -p 4566:4566 -e LOCALSTACK_AUTH_TOKEN localstack/localstack-pro:latest
+          until curl -sf localhost:4566/_localstack/health; do sleep 3; done
+          cd live/prod && cp ../../ci/localstack_override.tf . && ../../../../.bin/terraform init -backend=false && ../../../../.bin/terraform plan -input=false
+      - if: ${{ env.LOCALSTACK_AUTH_TOKEN == '' }}
+        run: echo "::notice::LOCALSTACK_AUTH_TOKEN ausente; validação por terraform test com mock_provider (job static)"
+        working-directory: .
