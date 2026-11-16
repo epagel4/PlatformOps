@@ -8,6 +8,16 @@ containerdConfigPatches:
       config_path = "/etc/containerd/certs.d"
 nodes:
   - role: control-plane
+    # Medido na Fase 5: WAL fsync do etcd com 3% acima de 128 ms no disco do Docker Desktop (disputado por Postgres,
+    # Kafka, Prometheus e Loki) → leases expiravam e controller-manager, scheduler e Envoy Gateway reiniciavam.
+    # Cluster descartável de dev: etcd sem fsync. Nunca em cluster real (EKS tem etcd gerenciado).
+    kubeadmConfigPatches:
+      - |
+        kind: ClusterConfiguration
+        etcd:
+          local:
+            extraArgs:
+              unsafe-no-fsync: "true"
     labels: { ingress-ready: "true" }
     # Envoy expõe NodePorts fixos; o kind publica só em 127.0.0.1.
     extraPortMappings:

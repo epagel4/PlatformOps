@@ -21,6 +21,7 @@ services:
   payment-service:
     image: { repository: instapay/payment-service }
     route: { host: payment }
+    rollout: { enabled: true }   # canary 10→50→100 com rollback automático (Fase 7, docs/deploy-strategy.md)
     autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4 }
     # docs/capacity.md: ~33 req/s por pod = 230-330m CPU e pico de 325Mi RSS.
     resources:

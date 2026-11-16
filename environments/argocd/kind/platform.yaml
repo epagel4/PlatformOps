@@ -25,3 +25,31 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }
     syncOptions: [ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-policies
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }   # políticas antes dos apps
+spec:
+  project: platform
+  source: { repoURL: file:///platformops, targetRevision: main, path: platform/policies }   # tests/ fica fora (sem recurse)
+  destination: { server: https://kubernetes.default.svc }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-rollouts
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  project: platform
+  source: { repoURL: file:///platformops, targetRevision: main, path: platform/rollouts }
+  destination: { server: https://kubernetes.default.svc }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]

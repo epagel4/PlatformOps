@@ -1,0 +1,13 @@
+controller:
+  replicas: 1
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: "1", memory: 256Mi } }
+  metrics: { enabled: true, serviceMonitor: { enabled: true } }
+  # Plugin de tráfego para Gateway API (Envoy Gateway): o canary mexe nos pesos do HTTPRoute, não no nº de réplicas.
+  # shortcut: binário linux-arm64 (kind no Apple Silicon e EKS Graviton); em nós amd64 troque location e sha256 (amd64: 1904ca78…9061).
+  trafficRouterPlugins:
+    - name: argoproj-labs/gatewayAPI
+      location: https://github.com/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi/releases/download/v0.17.0/gatewayapi-plugin-linux-arm64
+      sha256: 5221279f7bf2c9b2c0ff6ed7ff12718ecce1d4892f1ff5e5224bb723cfd0fd92
+dashboard: { enabled: false }
+providerRBAC:
+  providers: { gatewayAPI: true }

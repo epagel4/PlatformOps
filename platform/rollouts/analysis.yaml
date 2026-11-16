@@ -1,0 +1,35 @@
+# Análise do canary: compara SÓ os pods da revisão nova (label rollouts-pod-template-hash, vindo do ServiceMonitor)
+# contra limites absolutos alinhados aos SLOs (docs/slo.md). Duas medições ruins seguidas = abort + rollback automático.
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata: { name: canary-health }
+spec:
+  args:
+    - name: namespace
+    - name: service
+    - name: canary-hash
+    - { name: max-error-rate, value: "0.02" }   # 2%: o SLO é 99,5%, e um canary 4x pior que o orçamento já é sinal claro
+    - { name: max-p99-seconds, value: "0.5" }
+  metrics:
+    - name: error-rate
+      interval: 30s
+      count: 8
+      failureLimit: 1
+      successCondition: "isNaN(result[0]) || result[0] <= {{args.max-error-rate}}"
+      provider:
+        prometheus:
+          address: http://kps-prometheus.observability.svc:9090
+          query: |
+            sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",status=~"5.."}[1m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))
+    - name: p99-latency
+      interval: 30s
+      count: 8
+      failureLimit: 1
+      successCondition: "isNaN(result[0]) || result[0] <= {{args.max-p99-seconds}}"
+      provider:
+        prometheus:
+          address: http://kps-prometheus.observability.svc:9090
+          query: |
+            histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m])))

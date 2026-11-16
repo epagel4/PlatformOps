@@ -27,9 +27,12 @@ spec:
             - "../../../../{{ .path.path }}/values.yaml"
             - "../../../../{{ .path.path }}/images.yaml"
       destination: { server: https://kubernetes.default.svc, namespace: "{{ .path.basename }}" }
+      # Durante o canary o Argo Rollouts muda os pesos do HTTPRoute; o self-heal não pode desfazer isso.
+      ignoreDifferences:
+        - { group: gateway.networking.k8s.io, kind: HTTPRoute, jqPathExpressions: [".spec.rules[].backendRefs[].weight"] }
       syncPolicy:
         automated: { prune: true, selfHeal: true }
-        syncOptions: [CreateNamespace=true, ServerSideApply=true]
+        syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
         managedNamespaceMetadata:
           labels: { platformops.io/gateway: "true", platformops.io/project: "true" }   # project: alvo das políticas Kyverno
         retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

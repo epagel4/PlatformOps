@@ -102,6 +102,16 @@ step "KEDA $KEDA_CHART_VERSION (escala por lag do Kafka)"
 helm --kube-context "$CTX" upgrade --install keda keda --repo https://kedacore.github.io/charts \
   --version "$KEDA_CHART_VERSION" -n keda --create-namespace -f platform/addons/keda/values.yaml --wait --timeout 5m
 
+step "Argo Rollouts $ROLLOUTS_CHART_VERSION (canary com plugin Gateway API)"
+helm --kube-context "$CTX" upgrade --install argo-rollouts argo-rollouts --repo https://argoproj.github.io/argo-helm \
+  --version "$ROLLOUTS_CHART_VERSION" -n argo-rollouts --create-namespace -f platform/addons/argo-rollouts/values.yaml --wait --timeout 5m
+
+step "Kyverno $KYVERNO_CHART_VERSION (admissão: assinatura, non-root, limits)"
+helm --kube-context "$CTX" upgrade --install kyverno kyverno --repo https://kyverno.github.io/kyverno/ \
+  --version "$KYVERNO_CHART_VERSION" -n kyverno --create-namespace -f platform/addons/kyverno/values.yaml --wait --timeout 8m
+# Chave pública da máquina (a privada nunca sai de .certs/): a política no Git é a mesma para qualquer máquina.
+k -n kyverno create configmap cosign-public-key --from-file=cosign.pub=.certs/cosign.pub --dry-run=client -o yaml | k apply -f - >/dev/null
+
 step "CA local, Gateway e redirect HTTP→HTTPS"
 k apply -f platform/addons/edge/ca.yaml
 k -n cert-manager wait certificate/platformops-root-ca --for=condition=Ready --timeout=120s

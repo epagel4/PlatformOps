@@ -16,7 +16,10 @@ for d in environments/*/*/values.yaml; do
     -schema-location default \
     -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
     "$out/$env-$p.yaml" | sed "s|^|$env/$p kubeconform: |"
-  res=$(kyverno apply platform/policies/pod-security.yaml --resource "$out/$env-$p.yaml" \
+  # Rollout tem o mesmo pod template de um Deployment, mas o autogen do Kyverno não o conhece: avaliamos como Deployment.
+  sed '/^apiVersion: argoproj.io\/v1alpha1$/{N;s/^apiVersion: argoproj.io\/v1alpha1\nkind: Rollout$/apiVersion: apps\/v1\nkind: Deployment/;}' \
+    "$out/$env-$p.yaml" > "$out/$env-$p.policy.yaml"
+  res=$(kyverno apply platform/policies/pod-security.yaml --resource "$out/$env-$p.policy.yaml" \
     --values-file platform/policies/tests/values-all.yaml 2>&1) || true
   echo "$env/$p kyverno: $(echo "$res" | grep -E '^pass:')"
   echo "$res" | grep -qE '^pass: [1-9][0-9]*, fail: 0,' || { echo "$res" | grep -E 'failed' | head -20; echo "FALHA de política em $env/$p" >&2; exit 1; }
