@@ -1,1 +1,4 @@
 resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 256Mi } }
+# 1 réplica: sem leader election (a lease expirava com o apiserver lento e o operador reiniciou 25x na Fase 7,
+# levando junto o webhook que valida os Clusters). Flag repetida: a última vence.
+additionalArgs: [--leader-elect=false]
