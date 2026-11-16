@@ -19,10 +19,14 @@ spec:
       provider:
         prometheus:
           address: http://kps-prometheus.observability.svc:9090
+          # Sem tráfego no canary a divisão é vazia, e "sem dados" contaria como erro e abortaria um deploy sadio
+          # (aconteceu na Fase 7). Vazio vira 0: sem requisição, sem evidência de regressão.
           query: |
-            sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",status=~"5.."}[1m]))
-            /
-            sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))
+            (
+              (sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",status=~"5.."}[1m])) or vector(0))
+              /
+              sum(rate(http_server_requests_seconds_count{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))
+            ) or vector(0)
     - name: p99-latency
       interval: 30s
       count: 8
@@ -32,4 +36,4 @@ spec:
         prometheus:
           address: http://kps-prometheus.observability.svc:9090
           query: |
-            histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m])))
+            histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="{{args.namespace}}",job="{{args.service}}",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/actuator.*"}[1m]))) or vector(0)
