@@ -34,6 +34,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://fraudguard-pg-rw:5432/fraudguard
       FRAUDGUARD_KAFKA_BOOTSTRAPSERVERS: kafka.data.svc.cluster.local:9092
       FRAUDGUARD_KAFKA_SPOOLMAXBYTES: 67108864
+      # O default do FraudGuard (@DefaultValue("${java.io.tmpdir}/...")) não resolve placeholder e vira um diretório
+      # literal "${java.io.tmpdir}" relativo ao cwd; com root filesystem read-only o serviço não sobe. /tmp é o emptyDir.
+      FRAUDGUARD_KAFKA_SPOOLDIR: /tmp/fraudguard-spool
       FRAUDGUARD_REDIS_URI: redis://fraudguard-valkey:6379
     secretEnv:
       SPRING_DATASOURCE_USERNAME: { secret: fraudguard-pg-app, key: username }
