@@ -42,7 +42,7 @@ run "prod_tem_um_nat_por_az" {
 }
 
 run "staging_com_nat_unico" {
-  command   = plan
+  command = plan
   variables { single_nat_gateway = true }
   assert {
     condition     = length(aws_nat_gateway.this) == 1
@@ -51,7 +51,7 @@ run "staging_com_nat_unico" {
 }
 
 run "rejeita_duas_azs" {
-  command         = plan
+  command = plan
   variables { azs = ["us-east-1a", "us-east-1b"] }
   expect_failures = [var.azs]
 }

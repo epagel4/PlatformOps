@@ -8,7 +8,7 @@ resource "aws_kms_key" "secrets" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Sid = "Root", Effect = "Allow", Action = "kms:*", Resource = "*"
+      Sid       = "Root", Effect = "Allow", Action = "kms:*", Resource = "*"
       Principal = { AWS = "arn:${data.aws_partition.this.partition}:iam::${data.aws_caller_identity.this.account_id}:root" }
     }]
   })
@@ -150,7 +150,7 @@ resource "aws_eks_node_group" "default" {
     desired_size = var.node_desired
   }
 
-  update_config { max_unavailable = 1 }   # combina com os PDBs maxUnavailable: 1 da lib
+  update_config { max_unavailable = 1 } # combina com os PDBs maxUnavailable: 1 da lib
   # O Cluster Autoscaler/Karpenter mexe no desired; o Terraform não deve desfazer.
   lifecycle { ignore_changes = [scaling_config[0].desired_size] }
   depends_on = [aws_iam_role_policy_attachment.node]

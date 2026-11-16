@@ -19,9 +19,10 @@ resource "aws_security_group" "this" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "postgres" {
-  for_each                     = toset(var.client_security_group_ids)
+  # count (tamanho conhecido no plan), não for_each: os IDs dos SGs só existem depois do apply do EKS.
+  count                        = length(var.client_security_group_ids)
   security_group_id            = aws_security_group.this.id
-  referenced_security_group_id = each.value
+  referenced_security_group_id = var.client_security_group_ids[count.index]
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
@@ -37,7 +38,7 @@ resource "aws_db_parameter_group" "this" {
   }
   parameter {
     name  = "log_min_duration_statement"
-    value = "500"   # mesmo limite do SLO de latência: query lenta aparece no log
+    value = "500" # mesmo limite do SLO de latência: query lenta aparece no log
   }
   tags = var.tags
 }

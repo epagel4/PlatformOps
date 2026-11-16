@@ -19,7 +19,6 @@ mock_provider "tls" {
 
 variables {
   name               = "platformops-test"
-  vpc_id             = "vpc-123"
   private_subnet_ids = ["subnet-a", "subnet-b", "subnet-c"]
   admin_role_arns    = ["arn:aws:iam::123456789012:role/platform-admin"]
 }
@@ -53,7 +52,7 @@ run "seguranca_do_cluster" {
 }
 
 run "endpoint_publico_restrito" {
-  command   = plan
+  command = plan
   variables { public_access_cidrs = ["203.0.113.0/24"] }
   assert {
     condition     = aws_eks_cluster.this.vpc_config[0].endpoint_public_access == true
@@ -62,7 +61,7 @@ run "endpoint_publico_restrito" {
 }
 
 run "rejeita_api_aberta_para_internet" {
-  command         = plan
+  command = plan
   variables { public_access_cidrs = ["0.0.0.0/0"] }
   expect_failures = [var.public_access_cidrs]
 }

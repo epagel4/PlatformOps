@@ -29,7 +29,7 @@ run "rds_seguro_por_default" {
   }
 }
 run "rejeita_backup_curto" {
-  command         = plan
+  command = plan
   variables { backup_retention_days = 1 }
   expect_failures = [var.backup_retention_days]
 }

@@ -27,7 +27,7 @@ run "cache_cifrado_e_com_failover" {
   }
 }
 run "rejeita_sem_replica" {
-  command         = plan
+  command = plan
   variables { replicas = 0 }
   expect_failures = [var.replicas]
 }

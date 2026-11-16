@@ -15,7 +15,7 @@ resources:
 env: {}
 secretEnv: {}
 probes:
-  startup: { periodSeconds: 5, failureThreshold: 36 }
+  startup: { periodSeconds: 5, failureThreshold: 60 }   # até 5 min: em nó saturado 180 s matava JVMs no meio do boot
   liveness: { periodSeconds: 10, failureThreshold: 3 }
   readiness: { periodSeconds: 5, failureThreshold: 3 }
 terminationGracePeriodSeconds: 45

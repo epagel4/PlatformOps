@@ -5,7 +5,8 @@ notifications: { enabled: false }
 configs:
   params:
     server.insecure: true                  # HTTP atrás do Envoy Gateway (TLS na borda)
-    controller.diff.server.side: "true"    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
+    controller.diff.server.side: "true"
+    applicationsetcontroller.enable.progressive.syncs: true   # RollingSync do ApplicationSet apps    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
   cm:
     url: https://argocd.platformops.localhost
     timeout.reconciliation: 60s

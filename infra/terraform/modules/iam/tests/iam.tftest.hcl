@@ -32,7 +32,7 @@ run "least_privilege" {
   }
 }
 run "rejeita_env_desconhecido" {
-  command         = plan
+  command = plan
   variables { env = "dev" }
   expect_failures = [var.env]
 }

@@ -11,6 +11,15 @@ spec:
         repoURL: file:///platformops
         revision: main
         files: [{ path: "environments/dev/*/values.yaml" }]
+  # Sobe um projeto por vez: 7+ JVMs iniciando juntas saturavam a CPU do laptop e a startupProbe matava todas em ciclo
+  # (medido na Fase 6). Cada passo só começa quando o anterior está Healthy.
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions: [{ key: platformops.io/project, operator: In, values: [instapay] }]
+        - matchExpressions: [{ key: platformops.io/project, operator: In, values: [fraudguard] }]
+        - matchExpressions: [{ key: platformops.io/project, operator: In, values: [tenanthub, shopflow] }]
   template:
     metadata:
       name: "{{ index .path.segments 1 }}-{{ .path.basename }}"

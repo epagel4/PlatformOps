@@ -14,9 +14,10 @@ resource "aws_security_group" "this" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "iam_tls" {
-  for_each                     = toset(var.client_security_group_ids)
+  # count (tamanho conhecido no plan), não for_each: os IDs dos SGs só existem depois do apply do EKS.
+  count                        = length(var.client_security_group_ids)
   security_group_id            = aws_security_group.this.id
-  referenced_security_group_id = each.value
+  referenced_security_group_id = var.client_security_group_ids[count.index]
   ip_protocol                  = "tcp"
   from_port                    = 9098
   to_port                      = 9098
@@ -74,7 +75,7 @@ resource "aws_msk_cluster" "this" {
     }
   }
 
-  enhanced_monitoring = "PER_TOPIC_PER_PARTITION"   # lag por partição: a métrica do KEDA do stream-processor
+  enhanced_monitoring = "PER_TOPIC_PER_PARTITION" # lag por partição: a métrica do KEDA do stream-processor
   open_monitoring {
     prometheus {
       jmx_exporter { enabled_in_broker = true }
