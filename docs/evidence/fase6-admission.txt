@@ -1,0 +1,6 @@
+assinada-conforme      esperado=ADMITIDO  obtido=ADMITIDO  
+nao-assinada           esperado=NEGADO    obtido=NEGADO    Policy verify-images-local failed: imagem sem assinatura Cosign válida da chave da plataforma; verification details: image "kind-registry:50
+root                   esperado=NEGADO    obtido=NEGADO    Policy disallow-root failed: runAsNonRoot: true é obrigatório (no pod ou em cada container)
+sem-limits             esperado=NEGADO    obtido=NEGADO    Policy require-requests-limits failed: container(s) sem requests/limits de cpu e memory: c
+tag-mutavel            esperado=NEGADO    obtido=NEGADO    Policy allowed-registries failed: imagem fora da allowlist ou sem digest: docker.io/library/busybox:1.37
+ADMISSÃO OK: 1 admitido, 4 negados pelo motivo certo
