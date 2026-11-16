@@ -22,7 +22,7 @@ make up                 # cluster + addons + build/assinatura das imagens + Argo
 make up PROFILE=full    # + TenantHub (exige ~14 GB para o Docker; ver docs/architecture.md §6)
 make smoke-apps         # fluxos reais pelo Gateway (HTTPS) e trace de cada um no Tempo
 make demo-admission     # Kyverno: assinada entra; não assinada, root, sem limits e tag mutável são negadas
-make demo-canary FAULTY_SRC=<worktree com a regressão>   # canary → análise → rollback automático
+make demo-canary        # release com regressão (scripts/faulty-release.sh) → canary → rollback automático
 make demo-burn          # k6 acima da capacidade → alerta de burn rate com runbook
 scripts/chaos.sh 01|02|03   # experimentos de caos com carga e medição do SLI
 make test policies slo  # helm unittest (36), lint por ambiente, kyverno test, render-check, regras de SLO em dia

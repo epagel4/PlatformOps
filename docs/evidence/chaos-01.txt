@@ -1,0 +1,32 @@
+==> instalando Chaos Mesh 2.8.8
+==> platform/chaos/01-payment-pod-kill.yaml  (alvo: instapay/payment-service)
+    Hipótese: com HPA mínimo de 1 réplica (perfil do laptop), matar o pod derruba as transferências até o
+    substituto ficar Ready (~startup da JVM); com 2 réplicas + PDB, o erro fica < 1% e o SLO não sente.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: { name: payment-pod-kill, namespace: instapay }
+04:12:37  fase=antes    erro=0.0  p99=5.111s  pods_prontos=3
+04:12:58  fase=antes    erro=0.0  p99=5.9366s  pods_prontos=3
+04:13:19  fase=antes    erro=0.0  p99=5.6312s  pods_prontos=3
+04:13:39  fase=antes    erro=0.0  p99=1.0042s  pods_prontos=3
+04:13:41  >>> caos aplicado
+04:14:01  fase=durante  erro=0.0  p99=2.3193s  pods_prontos=2
+04:14:22  fase=durante  erro=0.0  p99=2.3193s  pods_prontos=2
+04:14:43  fase=durante  erro=0.0  p99=0.2864s  pods_prontos=2
+04:15:03  fase=durante  erro=0.0  p99=0.1973s  pods_prontos=2
+04:15:24  fase=durante  erro=0.0  p99=0.1791s  pods_prontos=2
+04:15:44  fase=durante  erro=0.0  p99=0.039s  pods_prontos=2
+04:16:05  fase=durante  erro=0.0  p99=0.0772s  pods_prontos=2
+04:16:25  fase=durante  erro=0.0  p99=0.0613s  pods_prontos=2
+04:16:46  fase=durante  erro=0.0  p99=0.0892s  pods_prontos=2
+04:16:46  <<< caos removido
+04:17:06  fase=depois   erro=0.0  p99=0.1561s  pods_prontos=2
+04:17:27  fase=depois   erro=0.0  p99=0.1677s  pods_prontos=2
+04:17:47  fase=depois   erro=0.0  p99=0.1003s  pods_prontos=2
+04:18:08  fase=depois   erro=0.0  p99=0.2024s  pods_prontos=2
+04:18:28  fase=depois   erro=0.0  p99=1.3481s  pods_prontos=2
+04:18:49  fase=depois   erro=0.0  p99=1.6414s  pods_prontos=2
+    http_req_failed
+    http_req_duration..............: avg=289.64ms min=6.46ms med=14.4ms  max=6.41s p(90)=838.17ms p(95)=2.32s
+    http_req_failed................: 0.00%  0 out of 7168
+exit=0

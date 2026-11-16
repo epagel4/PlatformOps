@@ -1,0 +1,36 @@
+04:34:38  antes     fraud_erro=0.0 fraud_p99=0.034s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=PaymentServiceLatencyBudgetBurn
+04:34:59  antes     fraud_erro=0.0 fraud_p99=0.159s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=PaymentServiceLatencyBudgetBurn
+04:35:23  antes     fraud_erro=0.0 fraud_p99=0.207s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=PaymentServiceLatencyBudgetBurn
+04:35:24  transferência interbancária antes do caos: 469305ab-f820-41fa-af16-ba8a0be9715a PENDING
+04:35:25  >>> Kafka fora (pod-failure 3m)
+04:35:45  transferência interbancária DURANTE o caos: dedbc33a-8a41-419f-ae2e-cbd8ee6ca940 PENDING
+04:36:05  durante   fraud_erro=0.0 fraud_p99=0.085s spool_bytes=143158.0 kafka_publish_fail/min=1005.011 alertas_page=PaymentServiceLatencyBudgetBurn
+04:36:26  durante   fraud_erro=0.0 fraud_p99=0.026s spool_bytes=289167.0 kafka_publish_fail/min=1763.652 alertas_page=PaymentServiceLatencyBudgetBurn
+04:36:46  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=375863.0 kafka_publish_fail/min=2283.793 alertas_page=PaymentServiceLatencyBudgetBurn
+04:37:07  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=631665.0 kafka_publish_fail/min=2503.859 alertas_page=PaymentServiceLatencyBudgetBurn
+04:37:28  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=791317.0 kafka_publish_fail/min=2410.051 alertas_page=PaymentServiceLatencyBudgetBurn
+04:37:48  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=859978.0 kafka_publish_fail/min=2270.174 alertas_page=PaymentServiceLatencyBudgetBurn
+04:38:09  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=1116093.0 kafka_publish_fail/min=2503.773 alertas_page=PaymentServiceLatencyBudgetBurn
+04:38:30  durante   fraud_erro=0.0 fraud_p99=0.025s spool_bytes=1267039.0 kafka_publish_fail/min=2179.255 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+04:38:32  <<< caos removido
+04:38:52  depois    fraud_erro=0.0 fraud_p99=0.044s spool_bytes=893104.0 kafka_publish_fail/min=2001.213 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:39:14  depois    fraud_erro=0.0 fraud_p99=0.083s spool_bytes=0.0 kafka_publish_fail/min=1338.078 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:39:39  depois    fraud_erro=0.0 fraud_p99=0.222s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:40:00  depois    fraud_erro=0.0 fraud_p99=0.327s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:40:25  depois    fraud_erro=0.0 fraud_p99=0.303s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:40:48  depois    fraud_erro=0.0 fraud_p99=0.274s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:41:11  depois    fraud_erro=0.0 fraud_p99=0.209s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:41:37  depois    fraud_erro=0.0 fraud_p99=0.288s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): FAILED
+04:42:03  depois    fraud_erro=0.0 fraud_p99=0.256s spool_bytes=0.0 kafka_publish_fail/min=0.0 alertas_page=AlertmanagerClusterCrashlooping,PaymentServiceLatencyBudgetBurn
+             transferência do meio do caos (dedbc33a-8a41-419f-ae2e-cbd8ee6ca940): ?
+    http_req_duration..............: med=20.28ms p(95)=379.78ms p(99)=1.19s max=3.06s
+    http_req_failed................: 1.73%  374 out of 21548
+exit=0

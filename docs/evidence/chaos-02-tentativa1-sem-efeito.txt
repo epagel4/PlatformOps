@@ -1,0 +1,30 @@
+==> platform/chaos/02-fraudguard-redis-latency.yaml  (alvo: fraudguard/decision-service)
+    Hipótese: o breaker (timeout 5 ms) abre, a lista de bloqueio é servida do cache local (Caffeine) e as decisões
+    continuam abaixo de 50 ms (SLO de latência), marcadas como degradadas; nenhum 5xx.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: fraudguard-redis-latency, namespace: fraudguard }
+04:19:23  fase=antes    erro=0.0  p99=0.0249s  pods_prontos=1
+04:19:44  fase=antes    erro=0.0  p99=0.0249s  pods_prontos=1
+04:20:04  fase=antes    erro=0.0  p99=0.0248s  pods_prontos=1
+04:20:25  fase=antes    erro=0.0  p99=0.0857s  pods_prontos=1
+04:20:25  >>> caos aplicado
+04:20:45  fase=durante  erro=0.0  p99=0.0857s  pods_prontos=1
+04:21:06  fase=durante  erro=0.0  p99=0.0248s  pods_prontos=2
+04:21:27  fase=durante  erro=0.0  p99=0.0249s  pods_prontos=2
+04:21:47  fase=durante  erro=0.0  p99=0.0249s  pods_prontos=2
+04:22:07  fase=durante  erro=0.0  p99=0.0248s  pods_prontos=2
+04:22:28  fase=durante  erro=0.0  p99=0.0481s  pods_prontos=2
+04:22:48  fase=durante  erro=0.0  p99=0.0481s  pods_prontos=2
+04:23:09  fase=durante  erro=0.0  p99=0.0249s  pods_prontos=3
+04:23:30  fase=durante  erro=0.0  p99=0.0249s  pods_prontos=3
+04:23:30  <<< caos removido
+04:23:50  fase=depois   erro=0.0  p99=0.025s  pods_prontos=3
+04:24:11  fase=depois   erro=0.0  p99=0.0248s  pods_prontos=3
+04:24:31  fase=depois   erro=0.0  p99=0.0248s  pods_prontos=3
+04:24:52  fase=depois   erro=0.0  p99=0.0248s  pods_prontos=3
+04:25:13  fase=depois   erro=0.0  p99=0.0296s  pods_prontos=3
+04:25:33  fase=depois   erro=0.0  p99=0.0249s  pods_prontos=3
+    http_req_duration..............: med=3.99ms p(95)=20.29ms p(99)=73.56ms max=614.28ms
+    http_req_failed................: 0.00%  0 out of 18000
+exit=0

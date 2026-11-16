@@ -1,6 +1,9 @@
-# Experimento 2: Valkey lento para o decision-service (FraudGuard).
+# Experimento 2: Valkey lento para o FraudGuard.
 # Hipótese: o breaker (timeout 5 ms) abre, a lista de bloqueio é servida do cache local (Caffeine) e as decisões
-# continuam abaixo de 50 ms (SLO de latência), marcadas como degradadas; nenhum 5xx.
+# continuam abaixo de 50 ms (SLO de latência); nenhum 5xx.
+# O atraso é aplicado na SAÍDA do pod do Valkey (respostas), não com "target" no decision-service: o cliente fala com o
+# IP do Service e o DNAT do kube-proxy acontece fora do netns do pod, então um filtro pelo IP do pod alvo nunca casa
+# (1ª execução: "Injected", mas 0 timeouts a mais; ver docs/chaos/README.md).
 apiVersion: chaos-mesh.org/v1alpha1
 kind: NetworkChaos
 metadata: { name: fraudguard-redis-latency, namespace: fraudguard }
@@ -9,12 +12,7 @@ spec:
   mode: all
   selector:
     namespaces: [fraudguard]
-    labelSelectors: { app.kubernetes.io/name: decision-service }
+    labelSelectors: { app.kubernetes.io/name: fraudguard-valkey }
   direction: to
-  target:
-    mode: all
-    selector:
-      namespaces: [fraudguard]
-      labelSelectors: { app.kubernetes.io/name: fraudguard-valkey }
   delay: { latency: 200ms, jitter: 50ms, correlation: "50" }
   duration: 3m

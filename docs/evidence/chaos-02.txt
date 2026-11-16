@@ -1,0 +1,30 @@
+==> platform/chaos/02-fraudguard-redis-latency.yaml  (alvo: fraudguard/decision-service)
+    Hipótese: o breaker (timeout 5 ms) abre, a lista de bloqueio é servida do cache local (Caffeine) e as decisões
+    continuam abaixo de 50 ms (SLO de latência); nenhum 5xx.
+    O atraso é aplicado na SAÍDA do pod do Valkey (respostas), não com "target" no decision-service: o cliente fala com o
+    IP do Service e o DNAT do kube-proxy acontece fora do netns do pod, então um filtro pelo IP do pod alvo nunca casa
+    (1ª execução: "Injected", mas 0 timeouts a mais; ver docs/chaos/README.md).
+04:26:59  fase=antes    erro=0.0  p99=0.1991s  pods_prontos=3
+04:27:30  fase=antes    erro=0.0  p99=0.2289s  pods_prontos=3
+04:27:51  fase=antes    erro=0.0  p99=0.2234s  pods_prontos=3
+04:28:12  fase=antes    erro=0.0  p99=0.0431s  pods_prontos=3
+04:28:13  >>> caos aplicado
+04:28:33  fase=durante  erro=0.0  p99=0.0309s  pods_prontos=3
+04:28:54  fase=durante  erro=0.0  p99=0.025s  pods_prontos=3
+04:29:14  fase=durante  erro=0.0  p99=0.0248s  pods_prontos=3
+04:29:35  fase=durante  erro=0.0  p99=0.1689s  pods_prontos=3
+04:29:55  fase=durante  erro=0.0  p99=0.0855s  pods_prontos=3
+04:30:16  fase=durante  erro=0.0  p99=0.0248s  pods_prontos=3
+04:30:37  fase=durante  erro=0.0  p99=0.025s  pods_prontos=3
+04:30:58  fase=durante  erro=0.0  p99=0.0263s  pods_prontos=3
+04:31:18  fase=durante  erro=0.0  p99=0.0311s  pods_prontos=3
+04:31:19  <<< caos removido
+04:31:39  fase=depois   erro=0.0  p99=0.2473s  pods_prontos=3
+04:32:00  fase=depois   erro=0.0  p99=0.0801s  pods_prontos=3
+04:32:27  fase=depois   erro=0.0  p99=0.1444s  pods_prontos=3
+04:32:48  fase=depois   erro=0.0  p99=0.1001s  pods_prontos=3
+04:33:08  fase=depois   erro=0.0  p99=0.0473s  pods_prontos=3
+04:33:29  fase=depois   erro=0.0  p99=0.0463s  pods_prontos=3
+    http_req_duration..............: med=10.22ms p(95)=108.03ms p(99)=438.86ms max=1.76s
+    http_req_failed................: 0.00%  0 out of 17982
+exit=0

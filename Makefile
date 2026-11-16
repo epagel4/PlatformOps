@@ -3,7 +3,7 @@ HELM := .bin/helm
 P ?= instapay
 
 .PHONY: up down smoke smoke-apps tools images test slo policies demo-admission demo-canary demo-burn
-up:      ## sobe tudo: cluster, addons, imagens, Argo CD e apps (idempotente). PROFILE=full inclui o ShopFlow
+up:      ## sobe tudo: cluster, addons, imagens, Argo CD e apps (idempotente). PROFILE=full inclui o TenantHub
 	scripts/up.sh
 smoke:   ## teste ponta a ponta da borda
 	scripts/smoke.sh
@@ -11,7 +11,7 @@ smoke-apps: ## fluxos reais dos projetos pelo Gateway + traces no Tempo
 	scripts/smoke-apps.sh
 demo-admission: ## Fase 6: imagem não assinada, root, sem limits e tag mutável são negados; a assinada entra
 	scripts/demo-admission.sh
-demo-canary: ## Fase 7: release ruim → canary 10% → análise → rollback automático (FAULTY_SRC=<worktree>)
+demo-canary: ## Fase 7: release ruim (scripts/faulty-release.sh) → canary 10% → análise → rollback automático
 	scripts/demo-canary.sh
 demo-burn: ## Fase 8: k6 acima da capacidade → alerta de burn rate com runbook
 	scripts/demo-burn.sh

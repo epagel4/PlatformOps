@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Fase 7: release ruim do payment-service (assinada, com SBOM: passa no Kyverno) entra por GitOps,
 # o Argo Rollouts manda 10% do tráfego para ela, a análise vê erro/p99 fora do limite e faz rollback sozinho.
-# Grava quadros em .build/canary/frames (viram docs/img/canary-rollback.gif via scripts/frames-to-gif.mjs).
+# Grava quadros em .build/canary/frames (viram docs/img/canary-rollback.gif via scripts/frames-to-gif.cjs).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.bin:$PATH"
 k() { kubectl --context kind-platformops "$@"; }
-FAULTY_SRC=${FAULTY_SRC:?aponte FAULTY_SRC para um worktree do instapay com a regressão (ver docs/deploy-strategy.md)}
+FAULTY_SRC=${FAULTY_SRC:-$(scripts/faulty-release.sh)}   # worktree do instapay com a regressão proposital
 out=.build/canary; rm -rf "$out"; mkdir -p "$out/frames"
 images=environments/dev/instapay/images.yaml
 

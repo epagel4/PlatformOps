@@ -246,3 +246,10 @@ Cada pergunta traz a minha recomendação. As que alteram a stack obrigatória e
   A alternativa é um Gitea dentro do cluster, semeado pelo `make up`. Funciona offline e mantém o padrão local-only dos outros projetos, mas a parte "PR e Actions" fica só no GitHub.
 - **Q5 Imagens em máquina limpa.** Isto depende da Q4. Com GitHub, o `make up` puxa imagens assinadas do GHCR e não precisa dos repositórios irmãos. Sem GitHub, a máquina limpa precisa dos quatro repositórios clonados lado a lado (`make up` chama `make images`).
 - **Q6 TenantHub e FraudGuard não têm tracing.** Recomendo adicionar `micrometer-tracing-bridge-otel` e o exporter OTLP nos dois repositórios, cerca de 2 linhas por build-logic. A alternativa é injetar o OTel Java agent pelo OTel Operator, que não muda código mas custa cerca de 60 MB por pod e aumenta o startup. Esta é a única mudança proposta fora deste repositório.
+
+### Comportamento sem Kafka (aprendido no game day de 2026-11-16)
+
+| Projeto | Sem broker |
+|---|---|
+| FraudGuard | decide normalmente; os eventos vão para um spool em disco (`/tmp`, limite de 128 Mi) e são reenviados na volta |
+| InstaPay | a transferência interna não depende do Kafka; a **interbancária falha em 20 s** (`settlement.timeout`, prazo de liquidação do Pix) e não fica pendente |
