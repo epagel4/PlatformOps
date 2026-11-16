@@ -18,6 +18,7 @@ tid() { openssl rand -hex 16; }
 echo "== InstaPay (payment → Kafka → settlement)"
 scripts/check-correlation.sh | tail -1
 
+if ! k get namespace tenanthub >/dev/null 2>&1; then echo "== TenantHub: fora do perfil ativo (PROFILE=full), pulado"; else
 echo "== TenantHub (client_credentials no auth-server → gateway → core-service)"
 T=$(tid)
 tok=$(c -u "acme-integration:$(vault tenanthub DEMO_M2M_SECRET)" -d grant_type=client_credentials -d scope=projects:read \
@@ -27,6 +28,7 @@ code=$(c -o /tmp/platformops-th.json -w '%{http_code}' -H "Authorization: Bearer
 [[ "$code" == 200 ]] || { echo "FALHOU: GET /api/projects = $code"; cat /tmp/platformops-th.json; exit 1; }
 echo "OK GET /api/projects = 200 (token JWT de $(python3 -c 'import base64,json,sys; p=sys.argv[1].split(".")[1]; print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["iss"])' "$tok"))"
 echo "OK trace $T: $(tempo_services "$T")"
+fi
 
 echo "== FraudGuard (decisão síncrona, evento no Kafka para o stream-processor)"
 T=$(tid)

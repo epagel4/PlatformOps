@@ -1,0 +1,7 @@
+== InstaPay (payment → Kafka → settlement)
+CORRELAÇÃO OK
+== TenantHub: fora do perfil ativo (PROFILE=full), pulado
+== FraudGuard (decisão síncrona, evento no Kafka para o stream-processor)
+OK decisão: REVIEW score 300
+OK trace 618e4bca96f940fa0d75f09aeade7849: decision-service
+SMOKE APPS OK

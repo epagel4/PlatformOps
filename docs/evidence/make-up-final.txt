@@ -3,95 +3,23 @@ scripts/up.sh
 ==> registry local (localhost:5001)
 
 ==> cluster kind (kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0)
-Creating cluster "platformops" ...
- • Ensuring node image (kindest/node:v1.35.8) 🖼️  ...
- ✓ Ensuring node image (kindest/node:v1.35.8) 🖼️
- • Preparing nodes 📦 📦 📦   ...
- ✓ Preparing nodes 📦 📦 📦 
- • Writing configuration 📜  ...
- ✓ Writing configuration 📜
- • Starting control-plane 🕹️  ...
- ✓ Starting control-plane 🕹️
- • Installing CNI 🔌  ...
- ✓ Installing CNI 🔌
- • Installing StorageClass 💾  ...
- ✓ Installing StorageClass 💾
- • Joining worker nodes 🚜  ...
- ✓ Joining worker nodes 🚜
- • Waiting ≤ 2m0s for control-plane = Ready ⏳  ...
- ✓ Waiting ≤ 2m0s for control-plane = Ready ⏳
- • Ready after 6s 💚
-Set kubectl context to "kind-platformops"
-You can now use your cluster with:
-
-kubectl cluster-info --context kind-platformops
-
-Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
 
 ==> imagens dos projetos (instapay fraudguard) no registry local
-
-Report Summary
-
-┌────────┬──────┬─────────────────┐
-│ Target │ Type │ Vulnerabilities │
-├────────┼──────┼─────────────────┤
-│ Java   │ jar  │        0        │
-└────────┴──────┴─────────────────┘
-Legend:
-- '-': Not scanned
-- '0': Clean (no security findings detected)
-
-    SBOM 154 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
-
-Report Summary
-
-┌────────┬──────┬─────────────────┐
-│ Target │ Type │ Vulnerabilities │
-├────────┼──────┼─────────────────┤
-│ Java   │ jar  │        0        │
-└────────┴──────┴─────────────────┘
-Legend:
-- '-': Not scanned
-- '0': Clean (no security findings detected)
-
-    SBOM 136 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
-
-Report Summary
-
-┌────────┬──────┬─────────────────┐
-│ Target │ Type │ Vulnerabilities │
-├────────┼──────┼─────────────────┤
-│ Java   │ jar  │        0        │
-└────────┴──────┴─────────────────┘
-Legend:
-- '-': Not scanned
-- '0': Clean (no security findings detected)
-
-    SBOM 150 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
-
-Report Summary
-
-┌────────┬──────┬─────────────────┐
-│ Target │ Type │ Vulnerabilities │
-├────────┼──────┼─────────────────┤
-│ Java   │ jar  │        0        │
-└────────┴──────┴─────────────────┘
-Legend:
-- '-': Not scanned
-- '0': Clean (no security findings detected)
-
-    SBOM 133 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
+    assinatura e SBOM já presentes
+    assinatura e SBOM já presentes
+    assinatura e SBOM já presentes
+    assinatura e SBOM já presentes
 
 ==> Envoy Gateway v1.9.3 (Gateway API)
-Release "envoy-gateway" does not exist. Installing it now.
 Pulled: docker.io/envoyproxy/gateway-helm:v1.9.3
 Digest: sha256:be1b8f163a338f94e7d6532336c08d6856fc70a0b790ac14a2826a54d23e0dd3
+Release "envoy-gateway" has been upgraded. Happy Helming!
 NAME: envoy-gateway
-LAST DEPLOYED: Mon Nov 16 03:32:51 2026
+LAST DEPLOYED: Mon Nov 16 03:39:07 2026
 NAMESPACE: envoy-gateway-system
 STATUS: deployed
-REVISION: 1
-DESCRIPTION: Install complete
+REVISION: 2
+DESCRIPTION: Upgrade complete
 TEST SUITE: None
 NOTES:
 **************************************************************************
@@ -116,15 +44,15 @@ To have a quickstart of Envoy Gateway, please refer to https://gateway.envoyprox
 To get more details, please visit https://gateway.envoyproxy.io and https://github.com/envoyproxy/gateway.
 
 ==> cert-manager v1.21.3
-Release "cert-manager" does not exist. Installing it now.
 Pulled: quay.io/jetstack/charts/cert-manager:v1.21.3
 Digest: sha256:e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240
+Release "cert-manager" has been upgraded. Happy Helming!
 NAME: cert-manager
-LAST DEPLOYED: Mon Nov 16 03:33:18 2026
+LAST DEPLOYED: Mon Nov 16 03:39:13 2026
 NAMESPACE: cert-manager
 STATUS: deployed
-REVISION: 1
-DESCRIPTION: Install complete
+REVISION: 2
+DESCRIPTION: Upgrade complete
 TEST SUITE: None
 NOTES:
 cert-manager v1.21.3 has been deployed successfully!
@@ -150,8 +78,345 @@ documentation:
 https://cert-manager.io/docs/usage/gateway/
 
 ==> metrics-server (HPA por CPU)
-Release "metrics-server" does not exist. Installing it now.
-Error: resource Deployment/kube-system/metrics-server not ready. status: InProgress, message: Available: 0/1
-context deadline exceeded
-make: *** [up] Error 1
-exit=2 secs=417
+Release "metrics-server" has been upgraded. Happy Helming!
+NAME: metrics-server
+LAST DEPLOYED: Mon Nov 16 03:39:16 2026
+NAMESPACE: kube-system
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NOTES:
+***********************************************************************
+* Metrics Server                                                      *
+***********************************************************************
+  Chart version: 3.14.0
+  App version:   0.9.0
+  Image tag:     registry.k8s.io/metrics-server/metrics-server:v0.9.0
+***********************************************************************
+
+==> CloudNativePG (operador; os clusters Postgres vêm nos charts dos projetos)
+Release "cnpg" does not exist. Installing it now.
+NAME: cnpg
+LAST DEPLOYED: Mon Nov 16 03:39:54 2026
+NAMESPACE: cnpg-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+CloudNativePG operator should be installed in namespace "cnpg-system".
+You can now create a PostgreSQL cluster with 3 nodes as follows:
+
+cat <<EOF | kubectl apply -f -
+# Example of PostgreSQL cluster
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cluster-example
+  
+spec:
+  instances: 3
+  storage:
+    size: 1Gi
+EOF
+
+kubectl get -A cluster
+
+==> Kafka KRaft compartilhado (namespace data)
+namespace/data created
+service/kafka created
+service/kafka-headless created
+statefulset.apps/kafka created
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+
+==> External Secrets 2.15.0 + store da plataforma (namespace secrets-vault)
+Release "external-secrets" does not exist. Installing it now.
+NAME: external-secrets
+LAST DEPLOYED: Mon Nov 16 03:40:40 2026
+NAMESPACE: external-secrets
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+external-secrets has been deployed successfully in namespace external-secrets!
+
+In order to begin using ExternalSecrets, you will need to set up a SecretStore
+or ClusterSecretStore resource (for example, by creating a 'vault' SecretStore).
+
+More information on the different types of SecretStores and how to configure them
+can be found in our Github: https://github.com/external-secrets/external-secretsWARNING: ServiceMonitors were not deployed due to missing CRD monitoring.coreos.com/v1/ServiceMonitor
+
+==> Observabilidade: kube-prometheus-stack 92.17.0, Loki, Tempo, OTel Collector
+Release "kube-prometheus-stack" does not exist. Installing it now.
+NAME: kube-prometheus-stack
+LAST DEPLOYED: Mon Nov 16 03:41:21 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace observability get pods -l "release=kube-prometheus-stack"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace observability get secrets kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace observability get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=kube-prometheus-stack" -oname)
+  kubectl --namespace observability port-forward $POD_NAME 3000
+
+Get your grafana admin user password by running:
+
+  kubectl get secret --namespace observability -l app.kubernetes.io/component=admin-secret -o jsonpath="{.items[0].data.admin-password}" | base64 --decode ; echo
+
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+Release "loki" does not exist. Installing it now.
+NAME: loki
+LAST DEPLOYED: Mon Nov 16 03:43:04 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+***********************************************************************
+ Welcome to Grafana Loki
+ Chart version: 20.2.1
+ Chart Name: loki
+ Loki version: 3.7.9
+***********************************************************************
+
+** Please be patient while the chart is being deployed **
+
+Tip:
+
+  Watch the deployment status using the command: kubectl get pods -w --namespace observability
+
+If pods are taking too long to schedule make sure pod affinity can be fulfilled in the current cluster.
+
+***********************************************************************
+Installed components:
+***********************************************************************
+* loki
+
+Loki has been deployed as a single binary.
+This means a single pod is handling reads and writes. You can scale that pod vertically by adding more CPU and memory resources.
+
+
+***********************************************************************
+Sending logs to Loki
+***********************************************************************
+
+You can send logs from inside the cluster using the cluster DNS:
+
+http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+
+You can test to send data from outside the cluster by port-forwarding the gateway to your local machine:
+
+  kubectl port-forward --namespace observability svc/loki 3100:3100 &
+
+And then using http://127.0.0.1:3100/loki/api/v1/push URL as shown below:
+
+```
+curl -H "Content-Type: application/json" -XPOST -s "http://127.0.0.1:3100/loki/api/v1/push"  \
+--data-raw "{\"streams\": [{\"stream\": {\"job\": \"test\"}, \"values\": [[\"$(date +%s)000000000\", \"fizzbuzz\"]]}]}"
+```
+
+Then verify that Loki did receive the data using the following command:
+
+```
+curl "http://127.0.0.1:3100/loki/api/v1/query_range" --data-urlencode 'query={job="test"}' | jq .data.result
+```
+
+***********************************************************************
+Connecting Grafana to Loki
+***********************************************************************
+
+If Grafana operates within the cluster, you'll set up a new Loki datasource by utilizing the following URL:
+
+http://loki.observability.svc.cluster.local:3100/
+Release "tempo" does not exist. Installing it now.
+NAME: tempo
+LAST DEPLOYED: Mon Nov 16 03:43:55 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+Release "otel-gateway" does not exist. Installing it now.
+NAME: otel-gateway
+LAST DEPLOYED: Mon Nov 16 03:44:31 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+[DEPRECATION] Exporter 'otlp' has been renamed to 'otlp_grpc'. Your config has been automatically rewritten for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Pipeline 'traces' references renamed exporter 'otlp'. It has been automatically rewritten to 'otlp_grpc' for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Pipeline 'traces' references renamed processor 'k8sattributes'. It has been automatically rewritten to 'k8s_attributes' for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+Release "otel-agent" does not exist. Installing it now.
+NAME: otel-agent
+LAST DEPLOYED: Mon Nov 16 03:44:41 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+[DEPRECATION] Exporter 'otlphttp' has been renamed to 'otlp_http'. Your config has been automatically rewritten for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Pipeline 'logs' references renamed exporter 'otlphttp'. It has been automatically rewritten to 'otlp_http' for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Pipeline 'logs' references renamed processor 'k8sattributes'. It has been automatically rewritten to 'k8s_attributes' for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Receiver 'filelog' has been renamed to 'file_log'. Your config has been automatically rewritten for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+[DEPRECATION] Pipeline 'logs' references renamed receiver 'filelog'. It has been automatically rewritten to 'file_log' for this release. Please update your values.yaml — auto-rewrite will be removed in a future release. See UPGRADING.md.
+
+==> KEDA 2.21.0 (escala por lag do Kafka)
+Release "keda" does not exist. Installing it now.
+NAME: keda
+LAST DEPLOYED: Mon Nov 16 03:44:51 2026
+NAMESPACE: keda
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+:::^.     .::::^:     :::::::::::::::    .:::::::::.                   .^.                  
+7???~   .^7????~.     7??????????????.   :?????????77!^.              .7?7.                 
+7???~  ^7???7~.       ~!!!!!!!!!!!!!!.   :????!!!!7????7~.           .7???7.                
+7???~^7????~.                            :????:    :~7???7.         :7?????7.               
+7???7????!.           ::::::::::::.      :????:      .7???!        :7??77???7.              
+7????????7:           7???????????~      :????:       :????:      :???7?5????7.             
+7????!~????^          !77777777777^      :????:       :????:     ^???7?#P7????7.            
+7???~  ^????~                            :????:      :7???!     ^???7J#@J7?????7.           
+7???~   :7???!.                          :????:   .:~7???!.    ~???7Y&@#7777????7.          
+7???~    .7???7:      !!!!!!!!!!!!!!!    :????7!!77????7^     ~??775@@@GJJYJ?????7.         
+7???~     .!????^     7?????????????7.   :?????????7!~:      !????G@@@@@@@@5??????7:        
+::::.       :::::     :::::::::::::::    .::::::::..        .::::JGGGB@@@&7:::::::::        
+                                                                      ?@@#~                  
+                                                                      P@B^                   
+                                                                    :&G:                    
+                                                                    !5.                     
+                                                                    .Kubernetes Event-driven Autoscaling (KEDA) - Application autoscaling made simple.
+
+Get started by deploying Scaled Objects to your cluster:
+    - Information about Scaled Objects : https://keda.sh/docs/latest/concepts/
+    - Samples: https://github.com/kedacore/samples
+
+Get information about the deployed ScaledObjects:
+  kubectl get scaledobject [--namespace <namespace>]
+
+Get details about a deployed ScaledObject:
+  kubectl describe scaledobject <scaled-object-name> [--namespace <namespace>]
+
+Get information about the deployed TriggerAuthentications:
+  kubectl get triggerauthentication [--namespace <namespace>]
+
+Get details about a deployed TriggerAuthentication:
+  kubectl describe triggerauthentication <trigger-authentication-name> [--namespace <namespace>]
+
+Get an overview of the Horizontal Pod Autoscalers (HPA) that KEDA is using behind the scenes:
+  kubectl get hpa [--all-namespaces] [--namespace <namespace>]
+
+Learn more about KEDA:
+- Documentation: https://keda.sh/
+- Support: https://keda.sh/support/
+- File an issue: https://github.com/kedacore/keda/issues/new/choose
+
+==> Argo Rollouts 2.43.12 (canary com plugin Gateway API)
+Release "argo-rollouts" does not exist. Installing it now.
+NAME: argo-rollouts
+LAST DEPLOYED: Mon Nov 16 03:45:35 2026
+NAMESPACE: argo-rollouts
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+
+==> Kyverno 3.10.0 (admissão: assinatura, non-root, limits)
+Release "kyverno" does not exist. Installing it now.
+NAME: kyverno
+LAST DEPLOYED: Mon Nov 16 03:45:47 2026
+NAMESPACE: kyverno
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+Chart version: 3.10.0
+Kyverno version: v1.20.0
+
+Thank you for installing kyverno! Your release is named kyverno.
+
+The following components have been installed in your cluster:
+- CRDs
+- Admission controller
+
+
+⚠️  WARNING: Setting the admission controller replica count below 2 means Kyverno is not running in high availability mode.
+
+
+⚠️  WARNING: PolicyExceptions are disabled by default. To enable them, set '--enablePolicyException' to true.
+⚠️  WARNING: The legacy kyverno.io policy types are deprecated and will be removed in a future release. Migrate to their policies.kyverno.io replacements:
+    - ClusterPolicy / Policy → ValidatingPolicy, MutatingPolicy, GeneratingPolicy, ImageValidatingPolicy (and their namespaced variants)
+    - ClusterCleanupPolicy / CleanupPolicy → DeletingPolicy / NamespacedDeletingPolicy
+    - PolicyException (kyverno.io) → PolicyException (policies.kyverno.io)
+    See https://kyverno.io/docs/guides/migration-to-cel/ for the migration guide.
+
+💡 Note: There is a trade-off when deciding which approach to take regarding Namespace exclusions. Please see the documentation at https://kyverno.io/docs/installation/#security-vs-operability to understand the risks.
+
+==> CA local, Gateway e redirect HTTP→HTTPS
+clusterissuer.cert-manager.io/selfsigned-bootstrap created
+certificate.cert-manager.io/platformops-root-ca created
+clusterissuer.cert-manager.io/platformops-ca created
+certificate.cert-manager.io/platformops-root-ca condition met
+envoyproxy.gateway.envoyproxy.io/platformops created
+gatewayclass.gateway.networking.k8s.io/envoy created
+gateway.gateway.networking.k8s.io/platform created
+httproute.gateway.networking.k8s.io/https-redirect created
+httproute.gateway.networking.k8s.io/grafana created
+gateway.gateway.networking.k8s.io/platform condition met
+certificate.cert-manager.io/platform-gateway-tls condition met
+
+==> Argo CD 10.18.0 + app-of-apps (file:///platformops)
+Release "argocd" does not exist. Installing it now.
+NAME: argocd
+LAST DEPLOYED: Mon Nov 16 03:46:45 2026
+NAMESPACE: argocd
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+In order to access the server UI you have the following options:
+
+1. kubectl port-forward service/argocd-server -n argocd 8080:443
+
+    and then open the browser on http://localhost:8080 and accept the certificate
+
+2. enable ingress in the values file `server.ingress.enabled` and either
+      - Add the annotation for ssl passthrough: https://argo-cd.readthedocs.io/en/stable/operator-manual/ingress/#option-1-ssl-passthrough
+      - Set the `configs.params."server.insecure"` in the values file and terminate SSL at your ingress: https://argo-cd.readthedocs.io/en/stable/operator-manual/ingress/#option-2-multiple-ingress-objects-and-hosts
+
+
+After reaching the UI the first time you can login with username: admin and the random password generated during the installation. You can find the password by running:
+
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+
+(You should delete the initial secret afterwards as suggested by the Getting Started Guide: https://argo-cd.readthedocs.io/en/stable/getting_started/#4-login-using-the-cli)
+Warning: metadata.finalizers: "resources-finalizer.argocd.argoproj.io": prefer a domain-qualified finalizer name including a path (/) to avoid accidental conflicts with other finalizer writers
+dev-fraudguard Synced Healthy
+dev-instapay Synced Healthy
+platform-observability Synced Healthy
+platform-policies Synced Healthy
+platform-rollouts Synced Healthy
+platform-secrets Synced Healthy
+root Synced Healthy
+==> 7 Applications Synced/Healthy
+
+==> pronto: CA em .certs/platformops-ca.crt; hosts em https://*.platformops.localhost
+exit=0 secs=718
