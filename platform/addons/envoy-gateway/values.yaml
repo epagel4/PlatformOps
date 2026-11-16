@@ -2,3 +2,11 @@ deployment:
   replicas: 1
   envoyGateway:
     resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+config:
+  envoyGateway:
+    provider:
+      type: Kubernetes
+      kubernetes:
+        # 1 réplica: leader election não protege nada e, com o apiserver lento (laptop saturado), a perda da lease
+        # derrubava o controller e o proxy perdia o xDS (borda fora; medido na Fase 6). Em EKS com 2+ réplicas, religar.
+        leaderElection: { disable: true }

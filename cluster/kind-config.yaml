@@ -18,6 +18,15 @@ nodes:
           local:
             extraArgs:
               unsafe-no-fsync: "true"
+        # Leases mais longas: com o laptop saturado, renovar em 10 s falhava e controller-manager/scheduler reiniciavam.
+        controllerManager:
+          extraArgs:
+            leader-elect-lease-duration: "60s"
+            leader-elect-renew-deadline: "40s"
+        scheduler:
+          extraArgs:
+            leader-elect-lease-duration: "60s"
+            leader-elect-renew-deadline: "40s"
     labels: { ingress-ready: "true" }
     # Envoy expõe NodePorts fixos; o kind publica só em 127.0.0.1.
     extraPortMappings:

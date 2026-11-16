@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 k() { kubectl --context kind-platformops "$@"; }
 CA=.certs/platformops-ca.crt
-c() { curl -sS --cacert "$CA" -m 15 "$@"; }
+c() { curl -sS --cacert "$CA" -m 60 "$@"; }   # 1ª chamada fria (bcrypt + JIT C1 em dev) passa de 15 s
 vault() { k -n secrets-vault get secret "$1" -o jsonpath="{.data.$2}" | base64 -d; }
 tempo_services() { # traceparent conhecido → serviços que aparecem no trace
   for _ in $(seq 1 20); do

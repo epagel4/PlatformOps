@@ -1,5 +1,6 @@
 controller:
   replicas: 1
+  extraArgs: [--leader-elect=false]   # 1 réplica (mesmo motivo do Envoy Gateway)
   resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: "1", memory: 256Mi } }
   metrics: { enabled: true, serviceMonitor: { enabled: true } }
   # Plugin de tráfego para Gateway API (Envoy Gateway): o canary mexe nos pesos do HTTPRoute, não no nº de réplicas.
