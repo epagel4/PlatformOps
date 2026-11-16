@@ -4,16 +4,19 @@ dex: { enabled: false }
 notifications: { enabled: false }
 configs:
   params:
-    server.insecure: true                  # HTTP atrás do Envoy Gateway (TLS na borda)
-    controller.diff.server.side: "true"
-    applicationsetcontroller.enable.progressive.syncs: true
-    controller.repo.server.timeout.seconds: "180"   # render do Helm sob CPU disputada passava de 60 s (Fase 6)   # RollingSync do ApplicationSet apps    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
+    server.insecure: true                            # HTTP atrás do Envoy Gateway (TLS na borda)
+    controller.diff.server.side: "true"              # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
+    controller.repo.server.timeout.seconds: "180"    # render do Helm sob CPU disputada passava de 60 s (Fase 6)
   cm:
     url: https://argocd.platformops.localhost
-    timeout.reconciliation: 60s
+    timeout.reconciliation: 120s   # cada reconciliação re-renderiza os charts; 60 s pesava no repo-server do kind
 controller:
+  readinessProbe: { timeoutSeconds: 10, periodSeconds: 20, failureThreshold: 6 }
   resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
 repoServer:
+  # Probes tolerantes: com o laptop saturado, as padrão (1 s) reiniciavam o componente em ciclo (Fase 7).
+  livenessProbe: { initialDelaySeconds: 30, timeoutSeconds: 10, periodSeconds: 20, failureThreshold: 6 }
+  readinessProbe: { timeoutSeconds: 10, periodSeconds: 20, failureThreshold: 6 }
   # Fonte Git local: o clone montado no nó (hostPath read-only). O dono dos arquivos é o usuário do host,
   # por isso o safe.directory; em EKS a fonte é o GitHub e nada disto existe.
   volumes: [{ name: platformops, hostPath: { path: /platformops, type: Directory } }]
@@ -24,6 +27,9 @@ repoServer:
     - { name: GIT_CONFIG_VALUE_0, value: "*" }
   resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
 server:
+  # Probes tolerantes: com o laptop saturado, as padrão (1 s) reiniciavam o componente em ciclo (Fase 7).
+  livenessProbe: { initialDelaySeconds: 30, timeoutSeconds: 10, periodSeconds: 20, failureThreshold: 6 }
+  readinessProbe: { timeoutSeconds: 10, periodSeconds: 20, failureThreshold: 6 }
   resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
 applicationSet:
   resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { cpu: 500m, memory: 256Mi } }
