@@ -1,0 +1,101 @@
+# Base comum a todos os ambientes. Overrides por ambiente em environments/<env>/tenanthub/values.yaml.
+global:
+  project: tenanthub
+  imageRegistry: localhost:5001
+  domain: platformops.localhost
+  gateway: { name: platform, namespace: envoy-gateway-system }
+  observabilityNamespace: observability
+  otlpEndpoint: http://otel-gateway.observability.svc:4318/v1/traces
+  tracingSamplingProbability: "1.0"
+  serviceMonitor: true
+
+localData:
+  # V3/V5 do core-service criam papéis (tenanthub_app, tenanthub_dispatcher com BYPASSRLS): o Flyway dele usa o superuser.
+  postgres: { enabled: true, owner: tenanthub, databases: [authdb, coredb], superuser: true }
+  valkey:
+    enabled: true
+    image: valkey/valkey:8.1.11-alpine@sha256:2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a
+
+s3:
+  enabled: true
+  image: chrislusf/seaweedfs:4.50@sha256:c2658820e763294a9e9de7b36c81e59b879e3459148351aee4e31a126ca64860
+
+externalSecrets:
+  tenanthub-secrets: { remoteKey: tenanthub }
+  tenanthub-s3-config:
+    remoteKey: tenanthub
+    template:
+      data:
+        s3.json: '{"identities":[{"name":"tenanthub-core","credentials":[{"accessKey":"{{ .S3_ACCESS_KEY }}","secretKey":"{{ .S3_SECRET_KEY }}"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+
+x-db-wait: &dbwait
+  SPRING_FLYWAY_CONNECT_RETRIES: 10
+  SPRING_FLYWAY_CONNECT_RETRIES_INTERVAL: 10
+
+services:
+  auth-server:
+    image: { repository: tenanthub/auth-server }
+    port: 9000
+    replicas: 1
+    route: { host: auth }
+    resources:
+      requests: { cpu: 50m, memory: 320Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    env:
+      <<: *dbwait
+      DB_URL: jdbc:postgresql://tenanthub-pg-rw:5432/authdb
+      # Issuer público fixo (o que o cliente vê); nunca derivado do Host (ameaça S-03 do TenantHub).
+      ISSUER: https://auth.platformops.localhost
+      SESSION_COOKIE_SECURE: "true"
+      DEMO_SEED: "true"
+      LOGIN_ATTEMPTS_PER_MINUTE: 30
+      SPA_REDIRECT_URIS: https://tenanthub.platformops.localhost/callback
+    secretEnv:
+      DB_USER: { secret: tenanthub-pg-app, key: username }
+      DB_PASSWORD: { secret: tenanthub-pg-app, key: password }
+      TENANTHUB_KEK: { secret: tenanthub-secrets, key: TENANTHUB_KEK }
+      DEMO_PASSWORD: { secret: tenanthub-secrets, key: DEMO_PASSWORD }
+      DEMO_M2M_SECRET: { secret: tenanthub-secrets, key: DEMO_M2M_SECRET }
+      GATEWAY_CLIENT_SECRET: { secret: tenanthub-secrets, key: GATEWAY_CLIENT_SECRET }
+
+  core-service:
+    image: { repository: tenanthub/core-service }
+    replicas: 1
+    resources:
+      requests: { cpu: 50m, memory: 320Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    networkPolicy:
+      egressTo: []
+    env:
+      <<: *dbwait
+      DB_URL: jdbc:postgresql://tenanthub-pg-rw:5432/coredb
+      S3_ENDPOINT: http://tenanthub-s3:8333
+      S3_PUBLIC_ENDPOINT: http://tenanthub-s3:8333
+      ISSUER: https://auth.platformops.localhost
+      JWK_SET_URI: http://auth-server/oauth2/jwks
+    secretEnv:
+      DB_USER: { secret: tenanthub-secrets, key: APP_DB_USER }
+      DB_PASSWORD: { secret: tenanthub-secrets, key: APP_DB_PASSWORD }
+      FLYWAY_USER: { secret: tenanthub-pg-superuser, key: username }
+      FLYWAY_PASSWORD: { secret: tenanthub-pg-superuser, key: password }
+      S3_ACCESS_KEY: { secret: tenanthub-secrets, key: S3_ACCESS_KEY }
+      S3_SECRET_KEY: { secret: tenanthub-secrets, key: S3_SECRET_KEY }
+      CORE_KEK: { secret: tenanthub-secrets, key: CORE_KEK }
+
+  gateway:
+    image: { repository: tenanthub/gateway }
+    replicas: 1
+    route: { host: tenanthub }
+    resources:
+      requests: { cpu: 50m, memory: 320Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    env:
+      ISSUER: https://auth.platformops.localhost
+      JWK_SET_URI: http://auth-server/oauth2/jwks
+      TOKEN_URI: http://auth-server/oauth2/token
+      CORE_URI: http://core-service
+      AUTH_URI: http://auth-server
+      REDIS_URI: redis://tenanthub-valkey:6379
+      CORS_ORIGINS: https://tenanthub.platformops.localhost
+    secretEnv:
+      GATEWAY_CLIENT_SECRET: { secret: tenanthub-secrets, key: GATEWAY_CLIENT_SECRET }

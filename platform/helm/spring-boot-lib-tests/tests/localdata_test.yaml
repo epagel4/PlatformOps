@@ -23,3 +23,16 @@ tests:
     asserts:
       - containsDocument: { kind: Cluster, apiVersion: postgresql.cnpg.io/v1 }
         not: true
+
+  - it: superuser só quando pedido (migrações que criam papéis)
+    set: { localData.postgres: { enabled: true, owner: demo, databases: [a], superuser: true } }
+    documentSelector: { path: kind, value: Cluster }
+    asserts:
+      - equal: { path: spec.enableSuperuserAccess, value: true }
+      - equal: { path: "metadata.annotations[\"argocd.argoproj.io/sync-wave\"]", value: "-1" }
+
+  - it: sem superuser por default
+    set: { localData.postgres: { enabled: true, owner: demo, databases: [a] } }
+    documentSelector: { path: kind, value: Cluster }
+    asserts:
+      - notExists: { path: spec.enableSuperuserAccess }

@@ -29,6 +29,7 @@ keda:
 pdb: { enabled: true }
 networkPolicy: { enabled: true, ingressFrom: [], egressTo: [] }
 route: {}
+tmpSizeLimit: 64Mi
 {{- end -}}
 
 {{- define "lib.merge" -}}

@@ -1,0 +1,54 @@
+{{/* S3 local (SeaweedFS) para anexos do core-service. Em EKS: bucket S3 com IRSA, s3.enabled=false. */}}
+{{- if .Values.s3.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenanthub-s3
+  labels: { app.kubernetes.io/name: tenanthub-s3, app.kubernetes.io/part-of: tenanthub }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: tenanthub-s3 } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: tenanthub-s3, app.kubernetes.io/part-of: tenanthub }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: s3
+          image: {{ .Values.s3.image }}
+          args: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=64", "-volume.max=4"]
+          ports: [{ name: s3, containerPort: 8333 }]
+          readinessProbe: { tcpSocket: { port: s3 }, periodSeconds: 5 }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { cpu: "500m", memory: 256Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /etc/seaweedfs, readOnly: true }
+      volumes:
+        - { name: data, emptyDir: { sizeLimit: 512Mi } }
+        - { name: config, secret: { secretName: tenanthub-s3-config } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tenanthub-s3
+  labels: { app.kubernetes.io/part-of: tenanthub }
+spec:
+  selector: { app.kubernetes.io/name: tenanthub-s3 }
+  ports: [{ name: s3, port: 8333, targetPort: s3 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tenanthub-s3
+  labels: { app.kubernetes.io/part-of: tenanthub }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: tenanthub-s3 } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: core-service } } }]
+      ports: [{ port: 8333 }]
+{{- end }}

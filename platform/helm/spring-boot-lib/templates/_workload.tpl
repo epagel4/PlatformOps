@@ -107,5 +107,5 @@ spec:
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: tmp
-          emptyDir: { sizeLimit: 64Mi }
+          emptyDir: { sizeLimit: {{ $s.tmpSizeLimit }} }
 {{- end -}}

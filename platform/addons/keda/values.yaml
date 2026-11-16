@@ -1,0 +1,6 @@
+resources:
+  operator: { requests: { cpu: 20m, memory: 96Mi }, limits: { cpu: "1", memory: 384Mi } }
+  metricServer: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: "1", memory: 256Mi } }
+  webhooks: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 200m, memory: 128Mi } }
+prometheus:
+  operator: { enabled: true, serviceMonitor: { enabled: true } }

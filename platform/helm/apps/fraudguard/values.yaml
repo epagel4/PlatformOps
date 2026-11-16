@@ -1,0 +1,62 @@
+# Base comum a todos os ambientes. Overrides por ambiente em environments/<env>/fraudguard/values.yaml.
+global:
+  project: fraudguard
+  imageRegistry: localhost:5001
+  domain: platformops.localhost
+  gateway: { name: platform, namespace: envoy-gateway-system }
+  observabilityNamespace: observability
+  otlpEndpoint: http://otel-gateway.observability.svc:4318/v1/traces
+  tracingSamplingProbability: "1.0"
+  serviceMonitor: true
+  egressTo:
+    - { namespace: data, ports: [9092] }   # Kafka compartilhado
+
+localData:
+  # Só as regras versionadas; o caminho de decisão não depende do banco (ADR-0002 do FraudGuard).
+  postgres: { enabled: true, owner: fraudguard, databases: [fraudguard] }
+  valkey:
+    enabled: true
+    image: valkey/valkey:8.1.11-alpine@sha256:2602ace2be6569bc2bbb06f873776516ab9089821525be34f4305c67eb9db02a
+
+externalSecrets:
+  fraudguard-secrets: { remoteKey: fraudguard }
+
+services:
+  decision-service:
+    image: { repository: fraudguard/decision-service }
+    route: { host: fraud }
+    autoscaling: { enabled: true, minReplicas: 1, maxReplicas: 3 }
+    resources:
+      requests: { cpu: 100m, memory: 320Mi }
+      limits: { cpu: "2", memory: 512Mi }
+    tmpSizeLimit: 128Mi   # spool em disco quando o Kafka cai
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://fraudguard-pg-rw:5432/fraudguard
+      FRAUDGUARD_KAFKA_BOOTSTRAPSERVERS: kafka.data.svc.cluster.local:9092
+      FRAUDGUARD_KAFKA_SPOOLMAXBYTES: 67108864
+      FRAUDGUARD_REDIS_URI: redis://fraudguard-valkey:6379
+    secretEnv:
+      SPRING_DATASOURCE_USERNAME: { secret: fraudguard-pg-app, key: username }
+      SPRING_DATASOURCE_PASSWORD: { secret: fraudguard-pg-app, key: password }
+      FRAUDGUARD_ADMIN_TOKEN: { secret: fraudguard-secrets, key: ADMIN_TOKEN }
+
+  stream-processor:
+    image: { repository: fraudguard/stream-processor }
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { cpu: "2", memory: 640Mi }
+    tmpSizeLimit: 512Mi   # state stores do Kafka Streams (RocksDB)
+    # Escala pelo lag do consumer group: o paralelismo útil vai até o nº de partições (12).
+    keda:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      kafka:
+        bootstrapServers: kafka.data.svc.cluster.local:9092
+        consumerGroup: fraudguard-stream
+        topic: transactions
+        lagThreshold: "2000"
+    env:
+      FRAUDGUARD_STREAM_BOOTSTRAPSERVERS: kafka.data.svc.cluster.local:9092
+      FRAUDGUARD_STREAM_REDISURI: redis://fraudguard-valkey:6379
+      FRAUDGUARD_STREAM_THREADS: 2

@@ -42,3 +42,33 @@ app.kubernetes.io/version: {{ . | quote }}
 {{ include "lib.serviceMonitor" $ctx }}
 {{- end }}
 {{- end -}}
+
+{{/* Segredos vindos do store da plataforma (local: namespace secrets-vault; EKS: AWS Secrets Manager). Mesmo values nos dois. */}}
+{{- define "lib.externalSecrets" -}}
+{{- $g := .Values.global -}}
+{{- range $name, $es := .Values.externalSecrets }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $name }}
+  labels: { app.kubernetes.io/part-of: {{ $g.project }} }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  refreshInterval: {{ $es.refreshInterval | default "1h" }}
+  secretStoreRef: { kind: ClusterSecretStore, name: {{ $g.secretStore | default "platform" }} }
+  target:
+    name: {{ $name }}
+    {{- with $es.template }}
+    template: {{- toYaml . | nindent 6 }}
+    {{- end }}
+  dataFrom: [{ extract: { key: {{ required (printf "externalSecrets.%s.remoteKey" $name) $es.remoteKey }} } }]
+{{- end }}
+{{- end -}}
+
+{{/* Tudo de um projeto: serviços, dados locais e segredos. */}}
+{{- define "lib.project" -}}
+{{ include "lib.all" . }}
+{{ include "lib.localData" . }}
+{{ include "lib.externalSecrets" . }}
+{{- end -}}

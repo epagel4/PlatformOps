@@ -13,10 +13,15 @@ kind: Cluster
 metadata:
   name: {{ $cluster }}
   labels: { app.kubernetes.io/part-of: {{ $p }} }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }   # dados antes dos apps (o Argo espera o Cluster ficar Healthy)
 spec:
   instances: {{ .instances | default 1 }}
   # Default 180s: no restart do primário o Postgres recusa conexões novas esperando as sessões abertas (pool Hikari) saírem.
   smartShutdownTimeout: 10
+  {{- if .superuser }}
+  # Secret <cluster>-superuser: só para migrações que criam papéis (ex.: BYPASSRLS do TenantHub). Em RDS é o usuário master.
+  enableSuperuserAccess: true
+  {{- end }}
   storage: { size: {{ .storage | default "1Gi" }} }
   resources:
     requests: { cpu: 100m, memory: 192Mi }
@@ -33,6 +38,7 @@ kind: Database
 metadata:
   name: {{ $cluster }}-{{ . }}
   labels: { app.kubernetes.io/part-of: {{ $p }} }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
 spec:
   name: {{ . }}
   owner: {{ $.Values.localData.postgres.owner }}
@@ -74,6 +80,7 @@ kind: Deployment
 metadata:
   name: {{ $name }}
   labels: { app.kubernetes.io/name: {{ $name }}, app.kubernetes.io/part-of: {{ $p }} }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
 spec:
   replicas: 1
   selector: { matchLabels: { app.kubernetes.io/name: {{ $name }} } }

@@ -6,6 +6,14 @@ source platform/versions.env
 scripts/tools.sh
 export PATH="$PWD/.bin:$PATH"
 CTX=kind-platformops
+# Perfis (docs/architecture.md, Q3): o default cabe em Docker com ~12 GB; full acrescenta o ShopFlow.
+PROFILE=${PROFILE:-default}
+case "$PROFILE" in
+  default) PROJECTS="instapay tenanthub fraudguard" ;;
+  full)    PROJECTS="instapay tenanthub fraudguard shopflow" ;;
+  *) echo "PROFILE inválido: $PROFILE (default|full)" >&2; exit 1 ;;
+esac
+GITOPS_REPO=${GITOPS_REPO:-https://github.com/epagel4/platformops.git}
 k() { kubectl --context "$CTX" "$@"; }
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -30,6 +38,10 @@ data:
     host: "localhost:5001"
 YAML
 
+step "imagens dos projetos ($PROJECTS) no registry local"
+for p in $PROJECTS; do scripts/images.sh "$p" >/dev/null; done
+git diff --quiet -- environments/ || echo "AVISO: digests mudaram em environments/: commit + push para o Argo CD aplicar." >&2
+
 step "Envoy Gateway $ENVOY_GATEWAY_VERSION (Gateway API)"
 helm --kube-context "$CTX" upgrade --install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
   --version "$ENVOY_GATEWAY_VERSION" -n envoy-gateway-system --create-namespace -f platform/addons/envoy-gateway/values.yaml --wait --timeout 5m
@@ -51,27 +63,56 @@ step "Kafka KRaft compartilhado (namespace data)"
 sed 's|${KAFKA_IMAGE}|'"$KAFKA_IMAGE"'|' platform/addons/kafka/kafka.yaml | k apply -f -
 k -n data rollout status statefulset/kafka --timeout=180s
 
+step "External Secrets $ESO_CHART_VERSION + store da plataforma (namespace secrets-vault)"
+helm --kube-context "$CTX" upgrade --install external-secrets external-secrets --repo https://charts.external-secrets.io \
+  --version "$ESO_CHART_VERSION" -n external-secrets --create-namespace -f platform/addons/external-secrets/values.yaml --wait --timeout 5m
+k apply -f platform/addons/secrets/cluster-secret-store.yaml >/dev/null
+# Semeia o "cofre" local uma única vez, com valores aleatórios gerados nesta máquina: nada disso vai para o Git.
+seed() {
+  local name=$1; shift
+  k -n secrets-vault get secret "$name" >/dev/null 2>&1 && return
+  k -n secrets-vault create secret generic "$name" $(for kv in "$@"; do printf -- '--from-literal=%s ' "$kv"; done) >/dev/null
+}
+rnd() { openssl rand -hex 16; }
+seed grafana-admin admin-user=admin admin-password="$(rnd)"
+seed tenanthub TENANTHUB_KEK="$(openssl rand -base64 32)" CORE_KEK="$(openssl rand -base64 32)" \
+  GATEWAY_CLIENT_SECRET="$(rnd)" DEMO_PASSWORD="$(rnd)" DEMO_M2M_SECRET="$(rnd)" \
+  APP_DB_USER=tenanthub_app APP_DB_PASSWORD="$(rnd)" S3_ACCESS_KEY="tenanthub-$(openssl rand -hex 4)" S3_SECRET_KEY="$(rnd)"
+seed fraudguard ADMIN_TOKEN="$(rnd)"
+
+step "KEDA $KEDA_CHART_VERSION (escala por lag do Kafka)"
+helm --kube-context "$CTX" upgrade --install keda keda --repo https://kedacore.github.io/charts \
+  --version "$KEDA_CHART_VERSION" -n keda --create-namespace -f platform/addons/keda/values.yaml --wait --timeout 5m
+
 step "Observabilidade: kube-prometheus-stack $KPS_CHART_VERSION, Loki, Tempo, OTel Collector"
 k create namespace observability --dry-run=client -o yaml | k apply -f - >/dev/null
 k label namespace observability platformops.io/gateway=true --overwrite >/dev/null
-# shortcut: senha do Grafana gerada localmente e guardada só no cluster; vira ExternalSecret na Fase 5.
-k -n observability get secret grafana-admin >/dev/null 2>&1 || k -n observability create secret generic grafana-admin \
-  --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 18)" >/dev/null
+# A senha do Grafana vem do store (ExternalSecret); o Argo CD passa a gerenciar este objeto depois.
+k apply -f platform/observability/grafana-admin.yaml >/dev/null
+k -n observability wait externalsecret/grafana-admin --for=condition=Ready --timeout=60s >/dev/null
 hi() { helm --kube-context "$CTX" upgrade --install "$1" "$2" --version "$3" -n observability -f "platform/addons/$1/values.yaml" --wait --timeout 8m "${@:4}"; }
 hi kube-prometheus-stack kube-prometheus-stack "$KPS_CHART_VERSION" --repo https://prometheus-community.github.io/helm-charts
 hi loki loki "$LOKI_CHART_VERSION" --repo https://grafana-community.github.io/helm-charts
 hi tempo tempo "$TEMPO_CHART_VERSION" --repo https://grafana-community.github.io/helm-charts
 hi otel-gateway opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
 hi otel-agent opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
-k apply -k platform/observability >/dev/null
 
 step "CA local, Gateway e redirect HTTP→HTTPS"
 k apply -f platform/addons/edge/ca.yaml
 k -n cert-manager wait certificate/platformops-root-ca --for=condition=Ready --timeout=120s
 k apply -f platform/addons/edge/gateway.yaml
 k apply -f platform/addons/edge/observability-routes.yaml
+k apply -f platform/addons/edge/platform-routes.yaml
 k -n envoy-gateway-system wait gateway/platform --for=condition=Programmed --timeout=180s
 k -n envoy-gateway-system wait certificate/platform-gateway-tls --for=condition=Ready --timeout=120s
+
+step "Argo CD $ARGOCD_CHART_VERSION + app-of-apps ($GITOPS_REPO)"
+k create namespace argocd --dry-run=client -o yaml | k apply -f - >/dev/null
+k label namespace argocd platformops.io/gateway=true --overwrite >/dev/null
+helm --kube-context "$CTX" upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
+  --version "$ARGOCD_CHART_VERSION" -n argocd -f platform/addons/argo-cd/values.yaml --wait --timeout 8m
+sed "s|https://github.com/epagel4/platformops.git|$GITOPS_REPO|" environments/bootstrap/root.yaml | k apply -f - >/dev/null
+scripts/wait-apps.sh
 
 mkdir -p .certs
 k -n cert-manager get secret platformops-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > .certs/platformops-ca.crt

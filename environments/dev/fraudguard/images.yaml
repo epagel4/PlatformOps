@@ -1,0 +1,6 @@
+# Gerado por scripts/images.sh (local) ou pelo CI. Promoção = copiar este arquivo para o próximo ambiente por PR.
+services:
+  decision-service:
+    image: { tag: "ddbec93a1ceb", digest: "sha256:cbaa2027ba364a62e0c4af1b7e2c9601e2e5c50bbfe08abb83fa3641f405b7cc" }
+  stream-processor:
+    image: { tag: "ddbec93a1ceb", digest: "sha256:5f083086874a009a477a8bbe91a825556a3531c12d3dd29ba19fcce9ea350abe" }

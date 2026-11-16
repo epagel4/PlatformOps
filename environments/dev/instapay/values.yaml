@@ -1,0 +1,4 @@
+# dev (kind). Digests de imagem em images.yaml, ao lado (escrito pelo make images / CI; promovido por PR).
+services:
+  payment-service:
+    autoscaling: { minReplicas: 2, maxReplicas: 3 }

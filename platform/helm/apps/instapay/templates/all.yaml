@@ -1,2 +1,1 @@
-{{ include "lib.all" . }}
-{{ include "lib.localData" . }}
+{{ include "lib.project" . }}

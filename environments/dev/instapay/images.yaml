@@ -1,0 +1,6 @@
+# Gerado por scripts/images.sh (local) ou pelo CI. Promoção = copiar este arquivo para o próximo ambiente por PR.
+services:
+  payment-service:
+    image: { tag: "90b863c028d7", digest: "sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7" }
+  settlement-service:
+    image: { tag: "90b863c028d7", digest: "sha256:8203af0cf1999ff2ed5a1b44a5bff950450c43e1ad6c4bc1ece9750bcd334386" }

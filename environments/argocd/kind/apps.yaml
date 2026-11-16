@@ -1,0 +1,35 @@
+# Um Application por (ambiente, projeto) que exista em environments/<env>/<projeto>/values.yaml.
+# Neste cluster (kind) só o dev roda; staging e prod são renderizados e validados no CI (ver docs/gitops.md).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: { name: apps, namespace: argocd }
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - git:
+        repoURL: https://github.com/epagel4/platformops.git
+        revision: main
+        files: [{ path: "environments/dev/*/values.yaml" }]
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+      labels: { platformops.io/env: "{{ index .path.segments 1 }}", platformops.io/project: "{{ .path.basename }}" }
+    spec:
+      project: apps
+      source:
+        repoURL: https://github.com/epagel4/platformops.git
+        targetRevision: main
+        path: "platform/helm/apps/{{ .path.basename }}"
+        helm:
+          releaseName: "{{ .path.basename }}"
+          valueFiles:
+            - "../../../../{{ .path.path }}/values.yaml"
+            - "../../../../{{ .path.path }}/images.yaml"
+      destination: { server: https://kubernetes.default.svc, namespace: "{{ .path.basename }}" }
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true, ServerSideApply=true]
+        managedNamespaceMetadata:
+          labels: { platformops.io/gateway: "true" }
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

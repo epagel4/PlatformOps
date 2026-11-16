@@ -1,0 +1,8 @@
+# Gerado por scripts/images.sh (local) ou pelo CI. Promoção = copiar este arquivo para o próximo ambiente por PR.
+services:
+  auth-server:
+    image: { tag: "a6e71acc6d3e", digest: "sha256:2e07cf4ed973ffa62dff62fe81d9910be485ee78aae26f22648658fae8d3b6f2" }
+  core-service:
+    image: { tag: "a6e71acc6d3e", digest: "sha256:bea3423a4660fb88e17ddaf9b01de2ab1491c94c78c6f7e063c3dfd96dbbdca6" }
+  gateway:
+    image: { tag: "a6e71acc6d3e", digest: "sha256:c0c9127d15e3f25e9812cf1053ac1f4a235a42587f51382c68d2dcdddc403dca" }

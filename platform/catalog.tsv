@@ -1,3 +1,8 @@
 # projeto	serviço	repositório	projeto Gradle
 instapay	payment-service	../instapay	:payment-service:payment-adapters
 instapay	settlement-service	../instapay	:settlement-service:settlement-adapters
+tenanthub	auth-server	../TenantHub	:services:auth-server
+tenanthub	core-service	../TenantHub	:services:core-service
+tenanthub	gateway	../TenantHub	:services:gateway
+fraudguard	decision-service	../FraudGuard	:decision-service
+fraudguard	stream-processor	../FraudGuard	:stream-processor

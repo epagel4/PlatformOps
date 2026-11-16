@@ -1,0 +1,7 @@
+fullnameOverride: external-secrets
+resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { cpu: 500m, memory: 192Mi } }
+webhook:
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 200m, memory: 128Mi } }
+certController:
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { cpu: 200m, memory: 192Mi } }
+serviceMonitor: { enabled: true }

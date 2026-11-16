@@ -1,0 +1,21 @@
+# Argo CD enxuto para kind: sem Dex (login admin local) e sem notifications. TLS termina no Gateway.
+fullnameOverride: argocd
+dex: { enabled: false }
+notifications: { enabled: false }
+configs:
+  params:
+    server.insecure: true                  # HTTP atrás do Envoy Gateway (TLS na borda)
+    controller.diff.server.side: "true"    # diff server-side: defaults de CRDs (CNPG, ESO) não viram OutOfSync
+  cm:
+    url: https://argocd.platformops.localhost
+    timeout.reconciliation: 60s
+controller:
+  resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
+repoServer:
+  resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
+server:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+applicationSet:
+  resources: { requests: { cpu: 10m, memory: 48Mi }, limits: { cpu: 500m, memory: 256Mi } }
+redis:
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 200m, memory: 128Mi } }

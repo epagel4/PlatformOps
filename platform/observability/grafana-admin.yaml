@@ -1,0 +1,8 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: { name: grafana-admin, namespace: observability }
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { kind: ClusterSecretStore, name: platform }
+  target: { name: grafana-admin }
+  dataFrom: [{ extract: { key: grafana-admin } }]
