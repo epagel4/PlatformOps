@@ -2,3 +2,8 @@
 .certs/
 .build/
 platform/helm/**/charts/*.tgz
+
+# Terraform: providers baixados e state local nunca entram no Git (o lock .terraform.lock.hcl entra)
+.terraform/
+*.tfstate
+*.tfstate.*
