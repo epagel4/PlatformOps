@@ -34,6 +34,8 @@ PY
 git add "$images"; git commit -qm "dev(instapay): payment-service $tag (release com regressão, demo de canary)"
 release_commit=$(git rev-parse --short HEAD)
 
+echo "==> esperando o Argo CD aplicar o commit no Rollout"
+until k -n instapay get rollout payment-service -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -q "$digest"; do sleep 5; done
 start=$(date +%s); i=0; result=""
 while (( $(date +%s) - start < 600 )); do
   t=$(( $(date +%s) - start ))
@@ -47,7 +49,10 @@ while (( $(date +%s) - start < 600 )); do
   if [[ "$phase" == Degraded ]] && k -n instapay get rollout payment-service -o jsonpath='{.status.abort}' | grep -q true; then
     result="ABORT automático em t=${t}s"; break
   fi
-  [[ "$phase" == Healthy && $t -gt 120 ]] && { result="PROMOVIDA (a análise não pegou a regressão)"; break; }
+  # Promovida = a revisão nova virou a stable (não basta phase Healthy: o HPA também gera Progressing/Healthy).
+  if [[ "$phase" == Healthy && "$(k -n instapay get rollout payment-service -o jsonpath='{.status.stableRS}')" == "$(k -n instapay get rollout payment-service -o jsonpath='{.status.currentPodHash}')" ]] \
+     && k -n instapay get rs -l rollouts-pod-template-hash="$(k -n instapay get rollout payment-service -o jsonpath='{.status.stableRS}')" -o jsonpath='{.items[0].spec.template.spec.containers[0].image}' | grep -q "$digest"; then
+    result="PROMOVIDA (a análise não pegou a regressão)"; break; fi
   sleep 5
 done
 for _ in 1 2 3 4 5 6; do   # quadros finais: tráfego de volta 100% na stable

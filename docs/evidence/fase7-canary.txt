@@ -1,0 +1,52 @@
+==> build + assinatura da release ruim (a cadeia de suprimentos não sabe que ela é ruim)
+
+Report Summary
+
+┌────────┬──────┬─────────────────┐
+│ Target │ Type │ Vulnerabilities │
+├────────┼──────┼─────────────────┤
+│ Java   │ jar  │        0        │
+└────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+    SBOM 154 pacotes, Trivy sem HIGH/CRITICAL corrigível, assinada + SBOM atestado
+==> carga constante (30 transferências/s) durante a demo
+==> commit da release ruim em environments/dev (o Argo CD sincroniza em até 60 s)
+t=0s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=7s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=13s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=19s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=24s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=30s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+t=36s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=42s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=49s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=58s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=81s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=87s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=94s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=102s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=110s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=119s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=129s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=136s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=143s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=150s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=157s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=164s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=170s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=177s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=188s phase=Progressing pesos: payment-service=100 payment-service-canary=0 
+t=194s phase=Healthy pesos: payment-service=100 payment-service-canary=0 
+==> resultado: PROMOVIDA (a análise não pegou a regressão)
+payment-service-5fd46b9444-3     Error        101m
+payment-service-5fd46b9444-3.1   Successful   76m
+payment-service-69cfd47976-4     Successful   74m
+==> git revert: o Git volta a descrever a versão que de fato está rodando (stable sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7)
+58dc604 Revert "dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)"
+904e361 dev(instapay): payment-service faulty-ce371f7b (release com regressão, demo de canary)
+    http_req_failed
+    http_req_failed................: 43.83% 2207 out of 5035
+exit=1

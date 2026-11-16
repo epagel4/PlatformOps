@@ -194,6 +194,28 @@ Medição da Fase 2 (`docker stats`): os 3 nós do kind, com kube-system, cert-m
 
 Medição da Fase 4: plataforma + observabilidade + InstaPay (2 serviços, Postgres, Valkey) + Kafka usam **7,4 GiB** (workers 3,1 e 2,4; control-plane 1,9). Com Docker em 11,7 GiB, sobram ~4,3 GiB para Argo CD, TenantHub e FraudGuard na Fase 5, o que é apertado. O `make up` do zero leva ~6m40s (a observabilidade acrescenta ~4 min).
 
+### Fases 5–6: o perfil default da Q3 não coube (medido)
+
+Com Argo CD, ESO, KEDA, Kyverno, Argo Rollouts e as 7 JVMs dos três projetos, a VM do Docker (12 GB, 8 vCPU) ficou sem margem: memória livre perto de 150 MB, swap em uso, 25% de iowait e 35% de CPU em kernel. O efeito em cascata, observado:
+
+1. O apiserver fica lento. Ele tem 2 GB de RSS, por causa dos 109 CRDs, que são o maior custo fixo do control plane.
+2. Os controllers de uma réplica perdem a lease de liderança e reiniciam: Envoy Gateway (a borda cai junto, porque o proxy perde o xDS), Kyverno (com `failurePolicy: Fail`, nada é admitido), CNPG, KEDA, controller-manager e scheduler.
+3. As JVMs que sobem juntas disputam CPU, a `startupProbe` as mata no meio do boot, e elas recomeçam. O contexto Spring chegou a levar 198 s para iniciar.
+
+| Correção | Por quê |
+|---|---|
+| etcd com `unsafe-no-fsync` (kind) | o fsync do WAL tinha 3% acima de 128 ms |
+| leader election desligado nos controllers de 1 réplica, leases de 60 s no control plane | um controller de uma réplica não ganha nada com eleição, só risco |
+| ApplicationSet com RollingSync (um projeto por vez) | evita o startup simultâneo das JVMs |
+| `startupProbe` até 5 min; probes com timeout de 5 s | um nó saturado não deve virar restart |
+| JIT só C1 em dev (`global.extraJavaOpts`) | corta a CPU de boot; a calibração continua medida sem a flag |
+| Grafana com limite de CPU | o índice de busca do Grafana 13 consumia ~4 cores |
+| só os buckets de SLO no histograma (sem `percentiles-histogram` global), scrape de 30 s | o Prometheus estava a 1 CPU |
+| Kyverno só com o admission controller | o reports-controller custava ~0,4 CPU contínuo |
+| **TenantHub em `PROFILE=full`** | 3 JVMs mais Postgres, Valkey e SeaweedFS: ~1,1 GB |
+
+Resultado: o **perfil default passa a ser InstaPay + FraudGuard**. O TenantHub sobe com `make up PROFILE=full`, que precisa de cerca de 14 GB para o Docker. As specs de SLO, os alertas e o runbook do gateway do TenantHub continuam valendo: as regras avaliam assim que o perfil full estiver no ar.
+
 O total com todos os serviços não cabe no Docker Desktop de uma máquina de 16 GB sem swap. Os projetos anteriores já registraram swap nesta máquina. A proposta, na Q3, é separar a subida por perfis.
 
 ## 7. Ambientes
