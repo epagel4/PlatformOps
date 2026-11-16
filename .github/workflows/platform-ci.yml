@@ -18,3 +18,5 @@ jobs:
         run: .bin/kyverno test platform/policies/tests
       - name: render de cada ambiente + kubeconform + políticas
         run: scripts/render-check.sh
+      - name: regras de SLO geradas estão em dia com as specs
+        run: make slo >/dev/null && git diff --exit-code platform/observability/slo/rules

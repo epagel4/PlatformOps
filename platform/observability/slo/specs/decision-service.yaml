@@ -1,0 +1,43 @@
+# SLOs de FraudGuard / decision-service. Decisão síncrona no caminho da autorização do cartão: o deadline do cliente é 30 ms (README do FraudGuard).
+# Fonte: este arquivo. As regras em ../rules/ são GERADAS (make slo) e o CI falha se estiverem desatualizadas.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata: { name: decision-service, namespace: observability }
+spec:
+  service: decision-service
+  labels: { project: fraudguard, owner: platformops }
+  slos:
+    - name: availability
+      objective: 99.9
+      description: "99.9% das requisições sem 5xx em 30 dias"
+      sli:
+        events:
+          errorQuery: sum(rate(http_server_requests_seconds_count{namespace="fraudguard",job="decision-service",uri!~"/actuator.*",status=~"5.."}[{{.window}}]))
+          totalQuery: sum(rate(http_server_requests_seconds_count{namespace="fraudguard",job="decision-service",uri!~"/actuator.*"}[{{.window}}]))
+      alerting:
+        name: DecisionServiceAvailabilityBudgetBurn
+        labels: { project: fraudguard, slo: availability }
+        annotations:
+          summary: "decision-service: orçamento de erro de disponibilidade queimando rápido"
+          runbook_url: docs/runbooks/slo-decision-service.md
+          dashboard: https://grafana.platformops.localhost/d/red-service?var-namespace=fraudguard&var-service=decision-service
+        pageAlert: { labels: { severity: critical } }
+        ticketAlert: { labels: { severity: warning } }
+    - name: latency
+      objective: 99
+      description: "99% das requisições abaixo de 50 ms em 30 dias"
+      sli:
+        events:
+          errorQuery: >-
+            sum(rate(http_server_requests_seconds_count{namespace="fraudguard",job="decision-service",uri!~"/actuator.*"}[{{.window}}]))
+            - sum(rate(http_server_requests_seconds_bucket{namespace="fraudguard",job="decision-service",uri!~"/actuator.*",le="0.05"}[{{.window}}]))
+          totalQuery: sum(rate(http_server_requests_seconds_count{namespace="fraudguard",job="decision-service",uri!~"/actuator.*"}[{{.window}}]))
+      alerting:
+        name: DecisionServiceLatencyBudgetBurn
+        labels: { project: fraudguard, slo: latency }
+        annotations:
+          summary: "decision-service: orçamento de latência (<50 ms) queimando rápido"
+          runbook_url: docs/runbooks/slo-decision-service.md
+          dashboard: https://grafana.platformops.localhost/d/red-service?var-namespace=fraudguard&var-service=decision-service
+        pageAlert: { labels: { severity: critical } }
+        ticketAlert: { labels: { severity: warning } }

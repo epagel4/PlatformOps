@@ -1,7 +1,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: observability
-resources: [grafana-admin.yaml]
+resources:
+  - grafana-admin.yaml
+  - slo/rules/payment-service.yaml   # gerados pelo Sloth (make slo) a partir de slo/specs/
+  - slo/rules/decision-service.yaml
+  - slo/rules/gateway.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels: { grafana_dashboard: "1" }   # o sidecar do Grafana provisiona tudo com este label

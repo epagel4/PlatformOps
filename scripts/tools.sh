@@ -46,7 +46,8 @@ fetch_sums() { # nome versão url_do_asset url_dos_checksums [membro_do_tar]
   curl -fsSL "$url" -o "$tmp/$asset"
   want=$(curl -fsSL "$sums" | awk -v f="$asset" '$2 == f || $2 == "*"f || $2 == "./"f {print $1}')
   [[ -n "$want" && "$(sha256 "$tmp/$asset")" == "$want" ]] || { echo "checksum inválido para $name" >&2; exit 1; }
-  if [[ -n "$member" ]]; then tar -xzf "$tmp/$asset" -C "$tmp" "$member" && mv "$tmp/$member" "$BIN/$name"; else mv "$tmp/$asset" "$BIN/$name"; fi
+  if [[ "$asset" == *.zip ]]; then unzip -q -o "$tmp/$asset" "$member" -d "$tmp" && mv "$tmp/$member" "$BIN/$name"
+  elif [[ -n "$member" ]]; then tar -xzf "$tmp/$asset" -C "$tmp" "$member" && mv "$tmp/$member" "$BIN/$name"; else mv "$tmp/$asset" "$BIN/$name"; fi
   chmod +x "$BIN/$name"; rm -f "$BIN/.$name-"*; touch "$stamp"; rm -rf "$tmp"
   echo "instalado $name $ver"
 }
@@ -58,5 +59,10 @@ fetch_sums trivy "$TRIVY_VERSION" "$(gh_rel aquasecurity/trivy "$TRIVY_VERSION")
 fetch_sums kyverno "$KYVERNO_VERSION" "$(gh_rel kyverno/kyverno "$KYVERNO_VERSION")/kyverno-cli_${KYVERNO_VERSION}_${OS}_$ARCH.tar.gz" "$(gh_rel kyverno/kyverno "$KYVERNO_VERSION")/checksums.txt" kyverno
 fetch_sums kubectl-argo-rollouts "$ROLLOUTS_VERSION" "$(gh_rel argoproj/argo-rollouts "$ROLLOUTS_VERSION")/kubectl-argo-rollouts-$OS-$ARCH" "$(gh_rel argoproj/argo-rollouts "$ROLLOUTS_VERSION")/argo-rollouts-checksums.txt"
 fetch_sums kubeconform "$KUBECONFORM_VERSION" "$(gh_rel yannh/kubeconform "$KUBECONFORM_VERSION")/kubeconform-$OS-$ARCH.tar.gz" "$(gh_rel yannh/kubeconform "$KUBECONFORM_VERSION")/CHECKSUMS" kubeconform
+fetch_sums sloth "$SLOTH_VERSION" "$(gh_rel slok/sloth "$SLOTH_VERSION")/sloth-$OS-$ARCH" "$(gh_rel slok/sloth "$SLOTH_VERSION")/checksums.txt"
+TF=https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION
+fetch_sums terraform "$TERRAFORM_VERSION" "$TF/terraform_${TERRAFORM_VERSION}_${OS}_$ARCH.zip" "$TF/terraform_${TERRAFORM_VERSION}_SHA256SUMS" terraform
+fetch_sums tflint "$TFLINT_VERSION" "$(gh_rel terraform-linters/tflint "$TFLINT_VERSION")/tflint_${OS}_$ARCH.zip" "$(gh_rel terraform-linters/tflint "$TFLINT_VERSION")/checksums.txt" tflint
+fetch_sums infracost "$INFRACOST_VERSION" "$(gh_rel infracost/infracost "$INFRACOST_VERSION")/infracost-$OS-$ARCH.tar.gz" "$(gh_rel infracost/infracost "$INFRACOST_VERSION")/infracost-$OS-$ARCH.tar.gz.sha256" infracost-$OS-$ARCH
 [[ "${1:-}" == --no-docker ]] && exit 0   # CI: só ferramentas, sem cluster
 command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker não está rodando" >&2; exit 1; }

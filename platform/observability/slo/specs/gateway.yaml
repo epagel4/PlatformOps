@@ -1,0 +1,43 @@
+# SLOs de TenantHub / gateway. Porta de entrada da API multi-tenant; 429 (rate limit por plano) é comportamento esperado, não erro.
+# Fonte: este arquivo. As regras em ../rules/ são GERADAS (make slo) e o CI falha se estiverem desatualizadas.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata: { name: gateway, namespace: observability }
+spec:
+  service: gateway
+  labels: { project: tenanthub, owner: platformops }
+  slos:
+    - name: availability
+      objective: 99.5
+      description: "99.5% das requisições sem 5xx em 30 dias"
+      sli:
+        events:
+          errorQuery: sum(rate(http_server_requests_seconds_count{namespace="tenanthub",job="gateway",uri!~"/actuator.*",status=~"5.."}[{{.window}}]))
+          totalQuery: sum(rate(http_server_requests_seconds_count{namespace="tenanthub",job="gateway",uri!~"/actuator.*"}[{{.window}}]))
+      alerting:
+        name: GatewayAvailabilityBudgetBurn
+        labels: { project: tenanthub, slo: availability }
+        annotations:
+          summary: "gateway: orçamento de erro de disponibilidade queimando rápido"
+          runbook_url: docs/runbooks/slo-gateway.md
+          dashboard: https://grafana.platformops.localhost/d/red-service?var-namespace=tenanthub&var-service=gateway
+        pageAlert: { labels: { severity: critical } }
+        ticketAlert: { labels: { severity: warning } }
+    - name: latency
+      objective: 99
+      description: "99% das requisições abaixo de 300 ms em 30 dias"
+      sli:
+        events:
+          errorQuery: >-
+            sum(rate(http_server_requests_seconds_count{namespace="tenanthub",job="gateway",uri!~"/actuator.*"}[{{.window}}]))
+            - sum(rate(http_server_requests_seconds_bucket{namespace="tenanthub",job="gateway",uri!~"/actuator.*",le="0.3"}[{{.window}}]))
+          totalQuery: sum(rate(http_server_requests_seconds_count{namespace="tenanthub",job="gateway",uri!~"/actuator.*"}[{{.window}}]))
+      alerting:
+        name: GatewayLatencyBudgetBurn
+        labels: { project: tenanthub, slo: latency }
+        annotations:
+          summary: "gateway: orçamento de latência (<300 ms) queimando rápido"
+          runbook_url: docs/runbooks/slo-gateway.md
+          dashboard: https://grafana.platformops.localhost/d/red-service?var-namespace=tenanthub&var-service=gateway
+        pageAlert: { labels: { severity: critical } }
+        ticketAlert: { labels: { severity: warning } }

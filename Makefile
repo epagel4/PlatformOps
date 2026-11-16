@@ -2,7 +2,7 @@ export HELM_PLUGINS := $(CURDIR)/.bin/helm-plugins
 HELM := .bin/helm
 P ?= instapay
 
-.PHONY: up down smoke tools images test
+.PHONY: up down smoke tools images test slo policies
 up:      ## sobe tudo: cluster, addons, imagens, Argo CD e apps (idempotente). PROFILE=full inclui o ShopFlow
 	scripts/up.sh
 smoke:   ## teste ponta a ponta da borda
@@ -18,6 +18,11 @@ test: tools  ## testes unitários da lib + lint de cada chart com os values de c
 	  $(HELM) dependency build $$c >/dev/null; \
 	  $(HELM) lint --strict $$c -f $$d -f $$e/images.yaml >/dev/null || { $(HELM) lint --strict $$c -f $$d -f $$e/images.yaml; exit 1; }; \
 	  echo "lint ok: $$e"; done
+slo:     ## gera as PrometheusRules (multi-window multi-burn-rate) a partir das specs Sloth
+	.bin/sloth generate -i platform/observability/slo/specs -o platform/observability/slo/rules
+policies: ## testes das políticas Kyverno + render de todo chart × ambiente contra schema e políticas
+	.bin/kyverno test platform/policies/tests
+	scripts/render-check.sh
 down:    ## destrói cluster e registry
 	-.bin/kind delete cluster --name platformops
 	-docker rm -f kind-registry
