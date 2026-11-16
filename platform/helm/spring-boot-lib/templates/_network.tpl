@@ -86,6 +86,6 @@ spec:
   # Hash da revisão (Argo Rollouts) vira label das séries: a análise do canary mede só os pods novos.
   podTargetLabels: [rollouts-pod-template-hash]
   endpoints:
-    - { port: management, path: /actuator/prometheus, interval: 15s }
+    - { port: management, path: /actuator/prometheus, interval: 30s }
 {{- end }}
 {{- end -}}

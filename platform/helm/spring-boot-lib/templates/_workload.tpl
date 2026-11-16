@@ -121,9 +121,9 @@ spec:
             - { name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE, value: "health,info,prometheus" }
             - { name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED, value: "true" }
             - { name: LOGGING_STRUCTURED_FORMAT_CONSOLE, value: "ecs" }
-            # Histograma de latência com buckets fixos nos limites dos SLOs (docs/slo.md) e da análise de canary.
-            - { name: MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP_SERVER_REQUESTS, value: "true" }
-            - { name: MANAGEMENT_METRICS_DISTRIBUTION_SLO_HTTP_SERVER_REQUESTS, value: "50ms,100ms,300ms,500ms" }
+            # Só os buckets nos limites dos SLOs e da análise de canary (docs/slo.md). O percentiles-histogram completo
+            # (~70 buckets por uri × status) levava o Prometheus a 1 CPU no kind; quem quiser ainda liga no próprio serviço.
+            - { name: MANAGEMENT_METRICS_DISTRIBUTION_SLO_HTTP_SERVER_REQUESTS, value: "25ms,50ms,100ms,300ms,500ms,1s" }
             {{- if $g.otlpEndpoint }}
             - { name: MANAGEMENT_OTLP_TRACING_ENDPOINT, value: {{ $g.otlpEndpoint | quote }} }
             - { name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY, value: {{ $g.tracingSamplingProbability | default "0.1" | quote }} }

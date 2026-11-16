@@ -38,6 +38,14 @@ prometheus-node-exporter:
   resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { memory: 64Mi } }
 
 grafana:
+  # O boot do Grafana roda as migrações do banco (SQLite em emptyDir) e leva >60 s com o nó ocupado: a liveness
+  # padrão matava no meio e o pod entrava em loop (medido na Fase 6).
+  livenessProbe:
+    httpGet: { path: /api/health, port: 3000 }
+    initialDelaySeconds: 120
+    timeoutSeconds: 10
+    periodSeconds: 20
+    failureThreshold: 6
   admin: { existingSecret: grafana-admin, userKey: admin-user, passwordKey: admin-password }
   resources: { requests: { cpu: 20m, memory: 160Mi }, limits: { memory: 384Mi } }
   grafana.ini:
