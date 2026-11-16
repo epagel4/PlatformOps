@@ -1,0 +1,19 @@
+# Promoção por PR: dev → staging ou staging → prod. Abre um PR que só muda environments/<destino>/*/images.yaml.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "origem", type: choice, options: [dev, staging], default: dev }
+      to: { description: "destino", type: choice, options: [staging, prod], default: staging }
+      projects: { description: "projetos separados por espaço (vazio = todos)", required: false, default: "" }
+permissions: { contents: write, pull-requests: write }
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "platformops-bot"
+          git config user.email "platformops-bot@users.noreply.github.com"
+          scripts/promote.sh "${{ inputs.from }}" "${{ inputs.to }}" ${{ inputs.projects }}
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -31,5 +31,5 @@ spec:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true, ServerSideApply=true]
         managedNamespaceMetadata:
-          labels: { platformops.io/gateway: "true" }
+          labels: { platformops.io/gateway: "true", platformops.io/project: "true" }   # project: alvo das políticas Kyverno
         retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

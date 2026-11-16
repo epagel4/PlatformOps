@@ -27,7 +27,10 @@ fi
 step "cluster kind ($KIND_NODE_IMAGE)"
 kind get clusters 2>/dev/null | grep -qx platformops || kind create cluster --config <(sed "s|__REPO__|$PWD|" cluster/kind-config.yaml) --image "$KIND_NODE_IMAGE" --wait 120s
 for node in $(kind get nodes --name platformops); do
-  docker exec "$node" sh -c 'mkdir -p /etc/containerd/certs.d/localhost:5001 && printf "[host.\"http://kind-registry:5000\"]\n" > /etc/containerd/certs.d/localhost:5001/hosts.toml'
+  # localhost:5001 (nome do host) e kind-registry:5000 (nome dos manifests) apontam para o mesmo registry HTTP.
+  for r in localhost:5001 kind-registry:5000; do
+    docker exec "$node" sh -c "mkdir -p /etc/containerd/certs.d/$r && printf '[host.\"http://kind-registry:5000\"]\n' > /etc/containerd/certs.d/$r/hosts.toml"
+  done
 done
 [[ "$(docker inspect -f '{{json .NetworkSettings.Networks.kind}}' kind-registry)" != null ]] || docker network connect kind kind-registry
 k apply -f - >/dev/null <<YAML
@@ -81,10 +84,6 @@ seed tenanthub TENANTHUB_KEK="$(openssl rand -base64 32)" CORE_KEK="$(openssl ra
   APP_DB_USER=tenanthub_app APP_DB_PASSWORD="$(rnd)" S3_ACCESS_KEY="tenanthub-$(openssl rand -hex 4)" S3_SECRET_KEY="$(rnd)"
 seed fraudguard ADMIN_TOKEN="$(rnd)"
 
-step "KEDA $KEDA_CHART_VERSION (escala por lag do Kafka)"
-helm --kube-context "$CTX" upgrade --install keda keda --repo https://kedacore.github.io/charts \
-  --version "$KEDA_CHART_VERSION" -n keda --create-namespace -f platform/addons/keda/values.yaml --wait --timeout 5m
-
 step "Observabilidade: kube-prometheus-stack $KPS_CHART_VERSION, Loki, Tempo, OTel Collector"
 k create namespace observability --dry-run=client -o yaml | k apply -f - >/dev/null
 k label namespace observability platformops.io/gateway=true --overwrite >/dev/null
@@ -98,12 +97,16 @@ hi tempo tempo "$TEMPO_CHART_VERSION" --repo https://grafana-community.github.io
 hi otel-gateway opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
 hi otel-agent opentelemetry-collector "$OTEL_COLLECTOR_CHART_VERSION" --repo https://open-telemetry.github.io/opentelemetry-helm-charts --set image.tag="$OTEL_COLLECTOR_IMAGE_TAG"
 
+# Depois do kube-prometheus-stack: o chart do KEDA cria ServiceMonitors.
+step "KEDA $KEDA_CHART_VERSION (escala por lag do Kafka)"
+helm --kube-context "$CTX" upgrade --install keda keda --repo https://kedacore.github.io/charts \
+  --version "$KEDA_CHART_VERSION" -n keda --create-namespace -f platform/addons/keda/values.yaml --wait --timeout 5m
+
 step "CA local, Gateway e redirect HTTP→HTTPS"
 k apply -f platform/addons/edge/ca.yaml
 k -n cert-manager wait certificate/platformops-root-ca --for=condition=Ready --timeout=120s
 k apply -f platform/addons/edge/gateway.yaml
 k apply -f platform/addons/edge/observability-routes.yaml
-k apply -f platform/addons/edge/platform-routes.yaml
 k -n envoy-gateway-system wait gateway/platform --for=condition=Programmed --timeout=180s
 k -n envoy-gateway-system wait certificate/platform-gateway-tls --for=condition=Ready --timeout=120s
 
@@ -112,6 +115,7 @@ k create namespace argocd --dry-run=client -o yaml | k apply -f - >/dev/null
 k label namespace argocd platformops.io/gateway=true --overwrite >/dev/null
 helm --kube-context "$CTX" upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
   --version "$ARGOCD_CHART_VERSION" -n argocd -f platform/addons/argo-cd/values.yaml --wait --timeout 8m
+k apply -f platform/addons/edge/platform-routes.yaml >/dev/null
 sed "s|file:///platformops|$GITOPS_REPO|" environments/bootstrap/root.yaml | k apply -f - >/dev/null
 scripts/wait-apps.sh
 

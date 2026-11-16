@@ -36,7 +36,12 @@ spec:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $g.observabilityNamespace }} } } }]
       ports: [{ port: 4317 }, { port: 4318 }]
     {{- range concat (default list $g.egressTo) $s.networkPolicy.egressTo }}
+    {{- if .cidr }}
+    # Serviço gerenciado fora do cluster (RDS, ElastiCache, MSK): liberado por CIDR das subnets de dados.
+    - to: [{ ipBlock: { cidr: {{ .cidr }} } }]
+    {{- else }}
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ .namespace }} } } }]
+    {{- end }}
       ports: [{{- range $i, $p := .ports }}{{ if $i }}, {{ end }}{ port: {{ $p }} }{{- end }}]
     {{- end }}
 {{- end }}

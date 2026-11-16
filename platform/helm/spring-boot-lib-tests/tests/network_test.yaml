@@ -56,3 +56,9 @@ tests:
     asserts:
       - containsDocument: { kind: ServiceMonitor, apiVersion: monitoring.coreos.com/v1 }
         not: true
+
+  - it: egress por CIDR para serviço gerenciado fora do cluster
+    set: { global.egressTo: [{ cidr: 10.40.32.0/19, ports: [5432] }] }
+    documentSelector: { path: kind, value: NetworkPolicy }
+    asserts:
+      - contains: { path: spec.egress, content: { to: [{ ipBlock: { cidr: 10.40.32.0/19 } }], ports: [{ port: 5432 }] } }

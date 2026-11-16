@@ -1,0 +1,44 @@
+# Pods de teste: um correto e um para cada violação.
+apiVersion: v1
+kind: Pod
+metadata: { name: good, namespace: instapay }
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 65532 }
+  containers:
+    - name: app
+      image: kind-registry:5000/instapay/payment-service@sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7
+      securityContext: { allowPrivilegeEscalation: false }
+      resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: root, namespace: instapay }
+spec:
+  securityContext: { runAsUser: 0 }
+  containers:
+    - name: app
+      image: kind-registry:5000/instapay/payment-service@sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7
+      securityContext: { allowPrivilegeEscalation: false }
+      resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: no-limits, namespace: instapay }
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 65532 }
+  containers:
+    - name: app
+      image: kind-registry:5000/instapay/payment-service@sha256:88f0aab62e1c2056ed8f707a8498ff9b1231ad104b84c601efbf75c82d15eda7
+      securityContext: { allowPrivilegeEscalation: false }
+      resources: { requests: { cpu: 100m, memory: 128Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: tag-mutavel, namespace: instapay }
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 65532 }
+  containers:
+    - name: app
+      image: docker.io/library/nginx:latest
+      securityContext: { allowPrivilegeEscalation: false }
+      resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 256Mi } }

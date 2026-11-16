@@ -1,0 +1,20 @@
+# Validação de tudo que o Argo CD aplica: lib (helm unittest), cada chart × ambiente (lint + kubeconform),
+# políticas de admissão (kyverno test) e os ambientes renderizados contra as próprias políticas.
+name: platform-ci
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  charts-and-policies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: ferramentas pinadas (mesmas do make up, com sha256)
+        run: scripts/tools.sh --no-docker
+      - name: helm unittest + lint de cada ambiente
+        run: make test
+      - name: kyverno test (políticas)
+        run: .bin/kyverno test platform/policies/tests
+      - name: render de cada ambiente + kubeconform + políticas
+        run: scripts/render-check.sh

@@ -1,0 +1,7 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaceSelector:
+  - { name: instapay, labels: { platformops.io/project: "true" } }
+  - { name: tenanthub, labels: { platformops.io/project: "true" } }
+  - { name: fraudguard, labels: { platformops.io/project: "true" } }
+  - { name: shopflow, labels: { platformops.io/project: "true" } }

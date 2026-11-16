@@ -1,0 +1,4 @@
+# Mudança de estado desejado em prod exige revisão do dono da plataforma (ADR-0001).
+/environments/prod/    @epagel4
+/platform/policies/    @epagel4
+/infra/terraform/      @epagel4

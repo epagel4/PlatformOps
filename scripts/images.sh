@@ -28,9 +28,11 @@ while IFS=$'\t' read -r proj svc repo gpath; do
        -Djib.to.image="$image" -Djib.allowInsecureRegistries=true -Djib.console=plain)
     digest=$(cat "$repo/$(echo "${gpath#:}" | tr : /)/build/jib-image.digest")
   fi
+  # Sem assinatura não há deploy (Kyverno): SBOM, scan e assinatura acontecem aqui, antes do digest ir para o Git.
+  scripts/sign.sh "$REGISTRY/$project/$svc@$digest" >&2
   printf '  %s:\n    image: { tag: "%s", digest: "%s" }\n' "$svc" "$tag" "$digest" >> "$tmp"
 done < <(grep -v '^#' platform/catalog.tsv)
 [[ $found == 1 ]] || { echo "projeto $project não está em platform/catalog.tsv" >&2; exit 1; }
 mv "$tmp" "$out"; trap - EXIT
 cat "$out"
-git diff --quiet -- "$out" 2>/dev/null || echo "AVISO: $out mudou. O Argo CD só aplica depois de commit + push." >&2
+git diff --quiet -- "$out" 2>/dev/null || echo "AVISO: $out mudou. O Argo CD só aplica depois do commit em main." >&2

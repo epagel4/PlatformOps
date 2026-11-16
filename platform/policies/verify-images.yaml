@@ -1,0 +1,70 @@
+# Cadeia de suprimentos: imagem nossa só entra assinada e com SBOM (SPDX) atestado pela mesma identidade.
+# Local: chave Cosign da máquina (ConfigMap kyverno/cosign-public-key, criado pelo make up; a privada fica em .certs/).
+# CI/GHCR: keyless, identidade OIDC do workflow images.yml deste repositório no GitHub Actions.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-images-local
+  annotations:
+    policies.kyverno.io/title: Imagens locais assinadas e com SBOM
+spec:
+  validationActions: [Deny]
+  evaluation: { background: { enabled: false } }
+  webhookConfiguration: { timeoutSeconds: 30 }
+  matchConstraints:
+    resourceRules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
+    namespaceSelector: { matchLabels: { platformops.io/project: "true" } }
+  matchImageReferences:
+    - glob: "kind-registry:5000/*"
+  validationConfigurations: { mutateDigest: false, verifyDigest: true, required: true }
+  variables:
+    - name: keys
+      expression: 'resource.Get("v1", "configmaps", "kyverno", "cosign-public-key")'
+  attestors:
+    - name: machine
+      cosign:
+        key: { expression: 'variables.keys.data["cosign.pub"]' }
+        ctlog: { insecureIgnoreTlog: true, insecureIgnoreSCT: true }   # assinatura offline: sem Rekor público
+  attestations:
+    - name: sbom
+      intoto: { type: https://spdx.dev/Document }
+  validations:
+    - expression: "images.containers.map(i, verifyImageSignatures(i, [attestors.machine])).all(n, n > 0)"
+      message: imagem sem assinatura Cosign válida da chave da plataforma
+    - expression: "images.containers.map(i, verifyAttestationSignatures(i, attestations.sbom, [attestors.machine])).all(n, n > 0)"
+      message: imagem sem SBOM SPDX atestado pela chave da plataforma
+---
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-images-ci
+  annotations:
+    policies.kyverno.io/title: Imagens do GHCR assinadas keyless pelo CI
+spec:
+  validationActions: [Deny]
+  evaluation: { background: { enabled: false } }
+  webhookConfiguration: { timeoutSeconds: 30 }
+  matchConstraints:
+    resourceRules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
+    namespaceSelector: { matchLabels: { platformops.io/project: "true" } }
+  matchImageReferences:
+    - glob: "ghcr.io/epagel4/*"
+  validationConfigurations: { mutateDigest: false, verifyDigest: true, required: true }
+  attestors:
+    - name: github
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/epagel4/platformops/.github/workflows/images.yml@refs/heads/main
+        ctlog: { url: https://rekor.sigstore.dev }
+  attestations:
+    - name: sbom
+      intoto: { type: https://spdx.dev/Document }
+  validations:
+    - expression: "images.containers.map(i, verifyImageSignatures(i, [attestors.github])).all(n, n > 0)"
+      message: imagem do GHCR sem assinatura keyless do workflow images.yml
+    - expression: "images.containers.map(i, verifyAttestationSignatures(i, attestations.sbom, [attestors.github])).all(n, n > 0)"
+      message: imagem do GHCR sem SBOM atestado pelo CI

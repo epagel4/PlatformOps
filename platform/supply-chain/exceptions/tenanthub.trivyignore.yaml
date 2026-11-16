@@ -1,0 +1,13 @@
+# Baseline de CVEs HIGH/CRITICAL corrigíveis em tenanthub, aceito em 2026-11-15 (docs/supply-chain.md).
+# Cada entrada expira: depois de expired_at o gate do Trivy volta a falhar e o upgrade vira obrigatório.
+# CVE nova (fora desta lista) bloqueia o build/assinatura imediatamente.
+vulnerabilities:
+  - id: CVE-2026-47884
+    statement: "CRITICAL org.springframework:spring-webmvc 6.2.19 → 7.0.9 (auth-server, core-service); upgrade no repositório do serviço pendente"
+    expired_at: 2026-12-15
+  - id: CVE-2026-47890
+    statement: "CRITICAL org.springframework:spring-webmvc 6.2.19 → 7.0.9 (auth-server, core-service, gateway); upgrade no repositório do serviço pendente"
+    expired_at: 2026-12-15
+  - id: CVE-2026-47892
+    statement: "CRITICAL org.springframework:spring-webflux 6.2.19 → 7.0.9 (gateway); upgrade no repositório do serviço pendente"
+    expired_at: 2026-12-15

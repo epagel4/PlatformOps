@@ -1,0 +1,21 @@
+# prod: EKS prod (infra/terraform/live/prod). prune manual (ADR-0001). Renderizado e validado no CI; não roda no kind (docs/gitops.md).
+global:
+  imageRegistry: ghcr.io/epagel4/platformops
+  tracingSamplingProbability: "0.05"
+  egressTo:
+    - { cidr: 10.40.32.0/19, ports: [5432, 6379, 9094] }   # subnets de dados da VPC (infra/terraform/modules/network)
+  domain: platformops.dev
+localData: { postgres: { enabled: false }, valkey: { enabled: false } }
+externalSecrets:
+  instapay-pg-app: { remoteKey: platformops/prod/instapay/db }   # usuário/senha do RDS (rotação pelo Secrets Manager)
+services:
+  payment-service:
+    autoscaling: { minReplicas: 3, maxReplicas: 12 }
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://instapay.prod.db.platformops.internal:5432/payment
+      SPRING_DATA_REDIS_HOST: instapay.prod.cache.platformops.internal
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: b-1.prod.kafka.platformops.internal:9094
+  settlement-service:
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://instapay.prod.db.platformops.internal:5432/settlement
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: b-1.prod.kafka.platformops.internal:9094

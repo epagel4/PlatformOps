@@ -1,7 +1,7 @@
 # Base comum a todos os ambientes. Overrides por ambiente em environments/<env>/fraudguard/values.yaml.
 global:
   project: fraudguard
-  imageRegistry: localhost:5001
+  imageRegistry: kind-registry:5000   # mesmo registry que o host vê em localhost:5001; nome resolvível por nós e pods
   domain: platformops.localhost
   gateway: { name: platform, namespace: envoy-gateway-system }
   observabilityNamespace: observability

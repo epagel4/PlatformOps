@@ -1,0 +1,15 @@
+# Kyverno enxuto: só admission + background; relatórios ligados (PolicyReports), cleanup desligado.
+admissionController:
+  replicas: 1
+  container:
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
+    # O registry local (kind-registry:5000) é HTTP: o Kyverno precisa buscar as assinaturas nele.
+    extraArgs: { allowInsecureRegistry: true }
+backgroundController:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+reportsController:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+  extraArgs: { allowInsecureRegistry: true }
+cleanupController: { enabled: false }
+features:
+  policyExceptions: { enabled: false }

@@ -1,0 +1,23 @@
+# prod: renderizado e validado no CI; não roda no kind (docs/gitops.md).
+global:
+  imageRegistry: ghcr.io/epagel4/platformops
+  tracingSamplingProbability: "0.05"
+  egressTo:
+    - { cidr: 10.40.32.0/19, ports: [5432, 6379, 9094] }   # subnets de dados da VPC (infra/terraform/modules/network)
+  domain: platformops.dev
+localData: { postgres: { enabled: false }, valkey: { enabled: false } }
+externalSecrets:
+  fraudguard-pg-app: { remoteKey: platformops/prod/fraudguard/db }
+  fraudguard-secrets: { remoteKey: platformops/prod/fraudguard/app }
+services:
+  decision-service:
+    autoscaling: { minReplicas: 2, maxReplicas: 6 }
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://fraudguard.prod.db.platformops.internal:5432/fraudguard
+      FRAUDGUARD_KAFKA_BOOTSTRAPSERVERS: b-1.prod.kafka.platformops.internal:9094
+      FRAUDGUARD_REDIS_URI: rediss://fraudguard.prod.cache.platformops.internal:6379
+  stream-processor:
+    keda: { minReplicas: 2, maxReplicas: 12, kafka: { bootstrapServers: b-1.prod.kafka.platformops.internal:9094 } }
+    env:
+      FRAUDGUARD_STREAM_BOOTSTRAPSERVERS: b-1.prod.kafka.platformops.internal:9094
+      FRAUDGUARD_STREAM_REDISURI: rediss://fraudguard.prod.cache.platformops.internal:6379

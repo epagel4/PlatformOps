@@ -1,0 +1,34 @@
+# prod: renderizado e validado no CI; não roda no kind (docs/gitops.md).
+global:
+  imageRegistry: ghcr.io/epagel4/platformops
+  tracingSamplingProbability: "0.05"
+  egressTo:
+    - { cidr: 10.40.32.0/19, ports: [5432, 6379] }   # subnets de dados da VPC (infra/terraform/modules/network)
+  domain: platformops.dev
+localData: { postgres: { enabled: false }, valkey: { enabled: false } }
+s3: { enabled: false }   # bucket S3 real com IRSA
+externalSecrets:
+  tenanthub-secrets: { remoteKey: platformops/prod/tenanthub/app }
+  tenanthub-pg-app: { remoteKey: platformops/prod/tenanthub/db }
+  tenanthub-pg-superuser: { remoteKey: platformops/prod/tenanthub/db-master }
+  tenanthub-s3-config: null
+services:
+  auth-server:
+    replicas: 2
+    env:
+      DB_URL: jdbc:postgresql://tenanthub.prod.db.platformops.internal:5432/authdb
+      ISSUER: https://auth.platformops.dev
+      DEMO_SEED: "false"
+  core-service:
+    replicas: 2
+    env:
+      DB_URL: jdbc:postgresql://tenanthub.prod.db.platformops.internal:5432/coredb
+      S3_ENDPOINT: https://s3.us-east-1.amazonaws.com
+      S3_PUBLIC_ENDPOINT: https://s3.us-east-1.amazonaws.com
+      ISSUER: https://auth.platformops.dev
+  gateway:
+    replicas: 2
+    env:
+      ISSUER: https://auth.platformops.dev
+      REDIS_URI: rediss://tenanthub.prod.cache.platformops.internal:6379
+      CORS_ORIGINS: https://app.platformops.dev

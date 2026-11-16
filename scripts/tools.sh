@@ -37,4 +37,26 @@ if [[ ! -f "$HELM_PLUGINS/.unittest-$HELM_UNITTEST_VERSION" ]]; then
   rm -rf "$HELM_PLUGINS/unittest"; mkdir -p "$HELM_PLUGINS/unittest"; tar -xzf "$tmp/$pkg" -C "$HELM_PLUGINS/unittest"
   touch "$HELM_PLUGINS/.unittest-$HELM_UNITTEST_VERSION"; rm -rf "$tmp"; echo "instalado helm-unittest $HELM_UNITTEST_VERSION"
 fi
+
+# Supply chain e políticas (Fases 6–7): binário ou tarball + arquivo de checksums do release.
+fetch_sums() { # nome versão url_do_asset url_dos_checksums [membro_do_tar]
+  local name=$1 ver=$2 url=$3 sums=$4 member=${5:-} stamp="$BIN/.$1-$2"
+  [[ -f "$stamp" && -x "$BIN/$name" ]] && return 0
+  local tmp asset want; tmp=$(mktemp -d); asset=${url##*/}
+  curl -fsSL "$url" -o "$tmp/$asset"
+  want=$(curl -fsSL "$sums" | awk -v f="$asset" '$2 == f || $2 == "*"f || $2 == "./"f {print $1}')
+  [[ -n "$want" && "$(sha256 "$tmp/$asset")" == "$want" ]] || { echo "checksum inválido para $name" >&2; exit 1; }
+  if [[ -n "$member" ]]; then tar -xzf "$tmp/$asset" -C "$tmp" "$member" && mv "$tmp/$member" "$BIN/$name"; else mv "$tmp/$asset" "$BIN/$name"; fi
+  chmod +x "$BIN/$name"; rm -f "$BIN/.$name-"*; touch "$stamp"; rm -rf "$tmp"
+  echo "instalado $name $ver"
+}
+gh_rel() { echo "https://github.com/$1/releases/download/$2"; }
+TOS=$OS; [[ $OS == darwin ]] && TOS=macOS; TARCH=$(echo "$ARCH" | sed 's/amd64/64bit/;s/arm64/ARM64/')
+fetch_sums cosign "$COSIGN_VERSION" "$(gh_rel sigstore/cosign "$COSIGN_VERSION")/cosign-$OS-$ARCH" "$(gh_rel sigstore/cosign "$COSIGN_VERSION")/cosign_checksums.txt"
+fetch_sums syft "$SYFT_VERSION" "$(gh_rel anchore/syft "$SYFT_VERSION")/syft_${SYFT_VERSION#v}_${OS}_$ARCH.tar.gz" "$(gh_rel anchore/syft "$SYFT_VERSION")/syft_${SYFT_VERSION#v}_checksums.txt" syft
+fetch_sums trivy "$TRIVY_VERSION" "$(gh_rel aquasecurity/trivy "$TRIVY_VERSION")/trivy_${TRIVY_VERSION#v}_${TOS}-$TARCH.tar.gz" "$(gh_rel aquasecurity/trivy "$TRIVY_VERSION")/trivy_${TRIVY_VERSION#v}_checksums.txt" trivy
+fetch_sums kyverno "$KYVERNO_VERSION" "$(gh_rel kyverno/kyverno "$KYVERNO_VERSION")/kyverno-cli_${KYVERNO_VERSION}_${OS}_$ARCH.tar.gz" "$(gh_rel kyverno/kyverno "$KYVERNO_VERSION")/checksums.txt" kyverno
+fetch_sums kubectl-argo-rollouts "$ROLLOUTS_VERSION" "$(gh_rel argoproj/argo-rollouts "$ROLLOUTS_VERSION")/kubectl-argo-rollouts-$OS-$ARCH" "$(gh_rel argoproj/argo-rollouts "$ROLLOUTS_VERSION")/argo-rollouts-checksums.txt"
+fetch_sums kubeconform "$KUBECONFORM_VERSION" "$(gh_rel yannh/kubeconform "$KUBECONFORM_VERSION")/kubeconform-$OS-$ARCH.tar.gz" "$(gh_rel yannh/kubeconform "$KUBECONFORM_VERSION")/CHECKSUMS" kubeconform
+[[ "${1:-}" == --no-docker ]] && exit 0   # CI: só ferramentas, sem cluster
 command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker não está rodando" >&2; exit 1; }
