@@ -7,7 +7,7 @@ CA=.certs/platformops-ca.crt
 c() { curl -sS --cacert "$CA" -m 60 "$@"; }   # 1ª chamada fria (bcrypt + JIT C1 em dev) passa de 15 s
 vault() { k -n secrets-vault get secret "$1" -o jsonpath="{.data.$2}" | base64 -d; }
 tempo_services() { # traceparent conhecido → serviços que aparecem no trace
-  for _ in $(seq 1 20); do
+  for _ in $(seq 1 40); do   # até ~2 min: sob carga o otel-gateway retenta a exportação
     s=$(k get --raw "/api/v1/namespaces/observability/services/tempo:3200/proxy/api/traces/$1" 2>/dev/null \
       | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted({a["value"]["stringValue"] for b in d.get("batches",[]) for a in b["resource"]["attributes"] if a["key"]=="service.name"})))' 2>/dev/null || true)
     [[ -n "$s" ]] && { echo "$s"; return; }; sleep 3
@@ -25,7 +25,7 @@ tok=$(c -u "acme-integration:$(vault tenanthub DEMO_M2M_SECRET)" -d grant_type=c
 code=$(c -o /tmp/platformops-th.json -w '%{http_code}' -H "Authorization: Bearer $tok" -H "traceparent: 00-$T-00f067aa0ba902b7-01" \
   https://tenanthub.platformops.localhost/api/projects)
 [[ "$code" == 200 ]] || { echo "FALHOU: GET /api/projects = $code"; cat /tmp/platformops-th.json; exit 1; }
-echo "OK GET /api/projects = 200 (token JWT de $(echo "$tok" | cut -d. -f2 | base64 -d 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["iss"])' 2>/dev/null || echo issuer))"
+echo "OK GET /api/projects = 200 (token JWT de $(python3 -c 'import base64,json,sys; p=sys.argv[1].split(".")[1]; print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["iss"])' "$tok"))"
 echo "OK trace $T: $(tempo_services "$T")"
 
 echo "== FraudGuard (decisão síncrona, evento no Kafka para o stream-processor)"

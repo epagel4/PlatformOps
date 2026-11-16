@@ -9,8 +9,10 @@ CTX=kind-platformops
 # Perfis (docs/architecture.md, Q3): o default cabe em Docker com ~12 GB; full acrescenta o ShopFlow.
 PROFILE=${PROFILE:-default}
 case "$PROFILE" in
-  default) PROJECTS="instapay tenanthub fraudguard" ;;
-  full)    PROJECTS="instapay tenanthub fraudguard shopflow" ;;
+  # Medido na Fase 6: com Argo, Kyverno, Rollouts e observabilidade, o TenantHub (3 JVMs + dados) levava a VM do
+  # Docker (12 GB) a swap e iowait de 25%. Default = InstaPay + FraudGuard; full exige ~14 GB para o Docker.
+  default) PROJECTS="instapay fraudguard" ;;
+  full)    PROJECTS="instapay fraudguard tenanthub" ;;   # + shopflow quando o chart existir
   *) echo "PROFILE inválido: $PROFILE (default|full)" >&2; exit 1 ;;
 esac
 # Fonte Git do Argo: o próprio clone, montado nos nós em /platformops (cluster/kind-config.yaml). Commit local = deploy.
@@ -127,6 +129,8 @@ helm --kube-context "$CTX" upgrade --install argocd argo-cd --repo https://argop
   --version "$ARGOCD_CHART_VERSION" -n argocd -f platform/addons/argo-cd/values.yaml --wait --timeout 8m
 k apply -f platform/addons/edge/platform-routes.yaml >/dev/null
 sed "s|file:///platformops|$GITOPS_REPO|" environments/bootstrap/root.yaml | k apply -f - >/dev/null
+if [[ "$PROFILE" == full ]]; then sed "s|file:///platformops|$GITOPS_REPO|" environments/argocd/profiles/full.yaml | k apply -f - >/dev/null
+else k -n argocd delete applicationset apps-full --ignore-not-found >/dev/null; fi
 scripts/wait-apps.sh
 
 mkdir -p .certs

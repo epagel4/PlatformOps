@@ -1,0 +1,43 @@
+# PROFILE=full (aplicado pelo make up, fora do app-of-apps): TenantHub e ShopFlow. Um Application por (ambiente, projeto) que exista em environments/<env>/<projeto>/values.yaml.
+# Neste cluster (kind) só o dev roda; staging e prod são renderizados e validados no CI (ver docs/gitops.md).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: { name: apps-full, namespace: argocd }
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - git:
+        repoURL: file:///platformops
+        revision: main
+        files: [{ path: "environments/dev/*/values.yaml" }]
+      # Perfil default (cabe no laptop: medido na Fase 6). TenantHub/ShopFlow vêm do ApplicationSet apps-full (PROFILE=full).
+      selector:
+        matchExpressions: [{ key: path.basename, operator: In, values: [tenanthub, shopflow] }]
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+      labels: { platformops.io/env: "{{ index .path.segments 1 }}", platformops.io/project: "{{ .path.basename }}" }
+    spec:
+      project: apps
+      source:
+        repoURL: file:///platformops
+        targetRevision: main
+        path: "platform/helm/apps/{{ .path.basename }}"
+        helm:
+          releaseName: "{{ .path.basename }}"
+          valueFiles:
+            - "../../../../{{ .path.path }}/values.yaml"
+            - "../../../../{{ .path.path }}/images.yaml"
+      destination: { server: https://kubernetes.default.svc, namespace: "{{ .path.basename }}" }
+      # O Argo Rollouts muda os pesos do HTTPRoute e põe o hash da revisão no seletor dos Services stable/canary;
+      # o self-heal não pode desfazer isso (ADR-0007).
+      ignoreDifferences:
+        - { group: gateway.networking.k8s.io, kind: HTTPRoute, jqPathExpressions: [".spec.rules[].backendRefs[].weight"] }
+        - { group: "", kind: Service, managedFieldsManagers: [rollouts-controller] }
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
+        managedNamespaceMetadata:
+          labels: { platformops.io/gateway: "true", platformops.io/project: "true" }   # project: alvo das políticas Kyverno
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }

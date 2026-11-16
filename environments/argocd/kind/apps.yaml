@@ -11,6 +11,9 @@ spec:
         repoURL: file:///platformops
         revision: main
         files: [{ path: "environments/dev/*/values.yaml" }]
+      # Perfil default (cabe no laptop: medido na Fase 6). TenantHub/ShopFlow vêm do ApplicationSet apps-full (PROFILE=full).
+      selector:
+        matchExpressions: [{ key: path.basename, operator: In, values: [instapay, fraudguard] }]
   # Sobe um projeto por vez: 7+ JVMs iniciando juntas saturavam a CPU do laptop e a startupProbe matava todas em ciclo
   # (medido na Fase 6). Cada passo só começa quando o anterior está Healthy.
   strategy:
@@ -19,7 +22,6 @@ spec:
       steps:
         - matchExpressions: [{ key: platformops.io/project, operator: In, values: [instapay] }]
         - matchExpressions: [{ key: platformops.io/project, operator: In, values: [fraudguard] }]
-        - matchExpressions: [{ key: platformops.io/project, operator: In, values: [tenanthub, shopflow] }]
   template:
     metadata:
       name: "{{ index .path.segments 1 }}-{{ .path.basename }}"
