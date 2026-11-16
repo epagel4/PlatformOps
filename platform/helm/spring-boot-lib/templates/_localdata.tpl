@@ -18,6 +18,11 @@ spec:
   instances: {{ .instances | default 1 }}
   # Default 180s: no restart do primário o Postgres recusa conexões novas esperando as sessões abertas (pool Hikari) saírem.
   smartShutdownTimeout: 10
+  # Instância única local: o isolation check (CNPG >= 1.27) derruba o primário quando o apiserver demora a responder,
+  # e aqui não há réplica para assumir (medido na Fase 7: 5 restarts do primário com o kind ocupado). Em RDS não se aplica.
+  probes:
+    liveness:
+      isolationCheck: { enabled: false }
   {{- if .superuser }}
   # Secret <cluster>-superuser: só para migrações que criam papéis (ex.: BYPASSRLS do TenantHub). Em RDS é o usuário master.
   enableSuperuserAccess: true
