@@ -1,5 +1,5 @@
 # App-of-apps: a única coisa aplicada à mão (pelo make up). Todo o resto vem do Git a partir daqui.
-# shortcut: repoURL fixo no repositório público; num fork, troque aqui e em environments/argocd/kind/*.yaml (GITOPS_REPO no up.sh faz isso só para o root).
+# repoURL: clone local montado no kind. Para usar o GitHub, troque file:///platformops pela URL em environments/ (docs/gitops.md).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,7 +8,7 @@ metadata:
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
   project: default
-  source: { repoURL: https://github.com/epagel4/platformops.git, targetRevision: main, path: environments/argocd/kind }
+  source: { repoURL: file:///platformops, targetRevision: main, path: environments/argocd/kind }
   destination: { server: https://kubernetes.default.svc, namespace: argocd }
   syncPolicy:
     automated: { prune: true, selfHeal: true }

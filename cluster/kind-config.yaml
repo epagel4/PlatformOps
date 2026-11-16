@@ -13,5 +13,12 @@ nodes:
     extraPortMappings:
       - { containerPort: 30080, hostPort: 80, listenAddress: 127.0.0.1 }
       - { containerPort: 30443, hostPort: 443, listenAddress: 127.0.0.1 }
+    # Clone local montado read-only: fonte Git do Argo CD sem depender de servidor externo (ADR-0001, adendo).
+    extraMounts: [{ hostPath: __REPO__, containerPath: /platformops, readOnly: true }]
   - role: worker
+    # Clone local montado read-only: fonte Git do Argo CD sem depender de servidor externo (ADR-0001, adendo).
+    extraMounts: [{ hostPath: __REPO__, containerPath: /platformops, readOnly: true }]
   - role: worker
+    # Clone local montado read-only: fonte Git do Argo CD sem depender de servidor externo (ADR-0001, adendo).
+    extraMounts: [{ hostPath: __REPO__, containerPath: /platformops, readOnly: true }]
+

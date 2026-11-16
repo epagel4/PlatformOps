@@ -12,6 +12,14 @@ configs:
 controller:
   resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
 repoServer:
+  # Fonte Git local: o clone montado no nó (hostPath read-only). O dono dos arquivos é o usuário do host,
+  # por isso o safe.directory; em EKS a fonte é o GitHub e nada disto existe.
+  volumes: [{ name: platformops, hostPath: { path: /platformops, type: Directory } }]
+  volumeMounts: [{ name: platformops, mountPath: /platformops, readOnly: true }]
+  env:
+    - { name: GIT_CONFIG_COUNT, value: "1" }
+    - { name: GIT_CONFIG_KEY_0, value: safe.directory }
+    - { name: GIT_CONFIG_VALUE_0, value: "*" }
   resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: "1", memory: 512Mi } }
 server:
   resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }

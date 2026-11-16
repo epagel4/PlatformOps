@@ -8,7 +8,7 @@ spec:
   goTemplateOptions: [missingkey=error]
   generators:
     - git:
-        repoURL: https://github.com/epagel4/platformops.git
+        repoURL: file:///platformops
         revision: main
         files: [{ path: "environments/dev/*/values.yaml" }]
   template:
@@ -18,7 +18,7 @@ spec:
     spec:
       project: apps
       source:
-        repoURL: https://github.com/epagel4/platformops.git
+        repoURL: file:///platformops
         targetRevision: main
         path: "platform/helm/apps/{{ .path.basename }}"
         helm:

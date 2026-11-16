@@ -13,7 +13,8 @@ case "$PROFILE" in
   full)    PROJECTS="instapay tenanthub fraudguard shopflow" ;;
   *) echo "PROFILE inválido: $PROFILE (default|full)" >&2; exit 1 ;;
 esac
-GITOPS_REPO=${GITOPS_REPO:-https://github.com/epagel4/platformops.git}
+# Fonte Git do Argo: o próprio clone, montado nos nós em /platformops (cluster/kind-config.yaml). Commit local = deploy.
+GITOPS_REPO=${GITOPS_REPO:-file:///platformops}
 k() { kubectl --context "$CTX" "$@"; }
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -24,7 +25,7 @@ if [[ "$(docker inspect -f '{{.State.Running}}' kind-registry 2>/dev/null)" != t
 fi
 
 step "cluster kind ($KIND_NODE_IMAGE)"
-kind get clusters 2>/dev/null | grep -qx platformops || kind create cluster --config cluster/kind-config.yaml --image "$KIND_NODE_IMAGE" --wait 120s
+kind get clusters 2>/dev/null | grep -qx platformops || kind create cluster --config <(sed "s|__REPO__|$PWD|" cluster/kind-config.yaml) --image "$KIND_NODE_IMAGE" --wait 120s
 for node in $(kind get nodes --name platformops); do
   docker exec "$node" sh -c 'mkdir -p /etc/containerd/certs.d/localhost:5001 && printf "[host.\"http://kind-registry:5000\"]\n" > /etc/containerd/certs.d/localhost:5001/hosts.toml'
 done
@@ -111,7 +112,7 @@ k create namespace argocd --dry-run=client -o yaml | k apply -f - >/dev/null
 k label namespace argocd platformops.io/gateway=true --overwrite >/dev/null
 helm --kube-context "$CTX" upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
   --version "$ARGOCD_CHART_VERSION" -n argocd -f platform/addons/argo-cd/values.yaml --wait --timeout 8m
-sed "s|https://github.com/epagel4/platformops.git|$GITOPS_REPO|" environments/bootstrap/root.yaml | k apply -f - >/dev/null
+sed "s|file:///platformops|$GITOPS_REPO|" environments/bootstrap/root.yaml | k apply -f - >/dev/null
 scripts/wait-apps.sh
 
 mkdir -p .certs

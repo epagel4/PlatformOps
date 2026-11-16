@@ -4,7 +4,7 @@ kind: AppProject
 metadata: { name: platform, namespace: argocd }
 spec:
   description: Configuração da plataforma (stores de segredo, dashboards, políticas, regras de SLO)
-  sourceRepos: [https://github.com/epagel4/platformops.git]
+  sourceRepos: [file:///platformops]
   destinations:
     - { server: https://kubernetes.default.svc, namespace: "*" }
   clusterResourceWhitelist: [{ group: "*", kind: "*" }]
@@ -14,7 +14,7 @@ kind: AppProject
 metadata: { name: apps, namespace: argocd }
 spec:
   description: Serviços dos projetos. Só namespaces de projeto, nenhum objeto de cluster além do Namespace.
-  sourceRepos: [https://github.com/epagel4/platformops.git]
+  sourceRepos: [file:///platformops]
   destinations:
     - { server: https://kubernetes.default.svc, namespace: instapay }
     - { server: https://kubernetes.default.svc, namespace: tenanthub }
