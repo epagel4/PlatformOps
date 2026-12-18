@@ -50,6 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "sbom-${{ matrix.service }}", path: sbom.spdx.json }
       - name: digest para o job de bump
-        run: printf '  %s:\n    image: { tag: "%s", digest: "%s" }\n' "${{ matrix.service }}" "$TAG" "$DIGEST" > "${{ matrix.service }}.yaml"
+        run: |
+          printf '  %s:\n    image: { tag: "%s", digest: "%s" }\n' "${{ matrix.service }}" "$TAG" "$DIGEST" > "${{ matrix.service }}.yaml"
       - uses: actions/upload-artifact@v4
         with: { name: "digest-${{ matrix.project }}-${{ matrix.service }}", path: "${{ matrix.service }}.yaml" }
